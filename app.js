@@ -66,7 +66,7 @@ const setMyName=n=>{try{if(n)localStorage.setItem('hfaraa-nom',n)}catch(e){}};
 const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 const slug=n=>String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x';
 const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me))};
-function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>d.remove();$('trs').append(d);return d}
+function trow(nm,nt,lock){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>{d.remove();$('addtr').hidden=false};if(lock){d.classList.add('lock');d.querySelectorAll('input').forEach(x=>{x.readOnly=true;x.tabIndex=-1});d.querySelector('button').hidden=true}$('trs').append(d);return d}
 function drawCats(){
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
   const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const srt=ALL.filter(c=>cnt[c.id]).map((c,i)=>[c,i]).sort((x,y)=>cnt[y[0].id]-cnt[x[0].id]||x[1]-y[1]).map(x=>x[0]);
@@ -100,11 +100,10 @@ function draw(){
 function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=ALL.filter(c=>fsel.has(c.id)&&c.id!=='autre');$('newcat').hidden=!fsel.has('autre');$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
 
 function openForm(r){
-  if(r&&!isAdmin()){toast('Seul Aiman peut modifier une fiche');return}
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
-  $('trs').innerHTML='';const av0=r?avisOf(r):[];if(av0.length)av0.forEach(a=>trow(a.nom,a.note));else trow(myName(),'');$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
+  $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>trow(a.nom,a.note,lk(a)));else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
@@ -124,6 +123,7 @@ async function save(e){
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
   const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:nm,note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{})}});
   const old=rows.find(x=>x.id===editing);
+  if(editing&&!isAdmin()){const me=myName(),own=avis.find(a=>same(a.nom,me));const keep=oldAv.filter(a=>!same(a.nom,me)).map(a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{})}));avis.length=0;avis.push(...keep);if(own)avis.push(own)}
   const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
   if(hbad){$('err').textContent='Horaires : écris par exemple 12:00-23:00, ou 12:00-14:30, 18:00-22:00, ou laisse vide.';$('opt').open=true;return}
   const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,place:$('f_place').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
@@ -172,7 +172,7 @@ async function sendReply(to,txt){const me=myName();if(!me){$('hello').showModal(
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{await db.doc('reps/'+id).set({r:detId,to,par:me,txt,ts:Date.now()});return true}catch(e){toast('Réponse pas envoyée, réessaie');return false}}
 
 const isAdmin=()=>same(myName(),'Aiman');
-function openDet(r){if(!r)return;detId=r.id;$('dedit').hidden=!isAdmin();const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
+function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
   $('dtitle').textContent=r.nom;
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   $('dbody').innerHTML=`
@@ -317,7 +317,7 @@ $('fliv').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(
 $('fcats').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const c=b.dataset.fc;fsel.has(c)?fsel.delete(c):fsel.add(c);drawFcats();if(fsel.size)$('fcats').classList.remove('bad')});
 $('add').addEventListener('click',()=>openForm());
 $('fab').addEventListener('click',()=>openForm());
-$('addtr').addEventListener('click',()=>trow('','').querySelector('.tn').focus());
+$('addtr').addEventListener('click',()=>{if(editing&&!isAdmin()){const t=trow(myName(),'');t.querySelector('.tn').readOnly=true;$('addtr').hidden=true;t.querySelector('.tv').focus()}else trow('','').querySelector('.tn').focus()});
 $('addadr').addEventListener('click',()=>xrow('').querySelector('.xa').focus());
 $('ftog').addEventListener('click',()=>{const o=$('sels').classList.toggle('open');$('ftog').setAttribute('aria-expanded',o)});
 $('cancel').addEventListener('click',()=>$('dlg').close());

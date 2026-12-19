@@ -59,7 +59,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 - Tri « Plus proche de moi » (`sort=near`) : demande la position du téléphone (`here`), `distOf(r)` = distance à l'adresse la plus proche (principale ou `autres`), affichée sur la carte.
 - `save()` calcule `geo` avec Nominatim (OpenStreetMap) quand l'adresse est nouvelle ou a changé ; si ça échoue, pas de `geo`.
 - Les horaires et positions de départ viennent des pages Uber Eats / Takeaway (horaires de livraison) et de Nominatim.
-- « Modifier » une fiche est réservé au compte Aiman (`isAdmin()`). Tout le monde peut ajouter une adresse et noter. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
+- Tout le monde peut modifier une fiche, mais seul le compte Aiman (`isAdmin()`) peut changer ou retirer les notes des autres dans « Qui a testé ? ». Pour les autres, ces lignes sont verrouillées (`trow(nm, nt, lock)`), et `save()` remet les notes des autres telles qu'elles étaient. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
 ## Réponses et notifications
 
