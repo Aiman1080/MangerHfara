@@ -58,7 +58,7 @@ function drawCats(){
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=[cp,am].filter(Boolean).length||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${mine?' · Mes notes':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
@@ -70,7 +70,7 @@ function draw(){
       <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')||'<span class="tag" style="background:#999">À classer</span>'}</div>
       <div class="facts">${r.prix?`<span>${esc(r.prix)} €</span>`:''}${r.cp?`<span>${esc(comName(r.cp))}</span>`:''}${r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'<span>Carte OK</span>':''}${r.amb==='classe'?'<span class="amb">Classe / avec madame</span>':r.amb==='drari'?'<span class="amb">Avec les drari</span>':r.amb==='deux'?'<span class="amb">Classe, madame et drari</span>':''}${r.reco==='oui'?'<span>Recommandé</span>':r.reco==='bof'?'<span>Ça passe</span>':r.reco==='non'?'<span>Pas recommandé</span>':''}</div>
       ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
-      ${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
+      ${av.filter(a=>a.txt).length?`<div class="avs">${av.filter(a=>a.txt).map(a=>`<blockquote>${esc(a.txt)}<cite>— ${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></blockquote>`).join('')}</div>`:''}${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button><button type="button" data-e="${esc(r.id)}">Modifier</button></div>
     </article>`}).join('');
 }
@@ -99,7 +99,7 @@ async function save(e){
   const trs=[...$('trs').querySelectorAll('.tr')].map(d=>({n:d.querySelector('.tn'),v:d.querySelector('.tv')})).filter(t=>t.n.value.trim()||t.v.value.trim());
   let tbad=false;trs.forEach(t=>{const vv=t.v.value.trim(),b=vv&&parseFloat(vv.replace(",","."))>10||vv&&noteNum(vv)==null||(vv&&!/^\d+([.,]\d)?$/.test(vv));t.v.classList.toggle('bad',!!b);if(b)tbad=true});
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
-  const avis=trs.map(t=>({nom:t.n.value.trim(),note:noteNum(t.v.value.trim())}));if(avis[0]?.nom)setMyName(avis[0].nom);
+  const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:nm,note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{})}});
   const old=rows.find(x=>x.id===editing);
   const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,cats:[...fsel],ts:old?.ts||Date.now()};
   const id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
@@ -133,15 +133,15 @@ $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').valu
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
 function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&a.nom.toLowerCase()===me.toLowerCase());
   $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
-  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
+  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
 $('rsave').onclick=async()=>{
   const nm=(myName()||$('r_nom').value).trim();if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
   const r=rows.find(x=>x.id===rateId);if(!r)return;
-  const av=avisOf(r).map(a=>({nom:a.nom,note:noteNum(a.note)}));const i=av.findIndex(a=>a.nom.toLowerCase()===nm.toLowerCase());const val=parseFloat($('r_rng').value);
-  if(i>=0)av[i].note=val;else av.push({nom:nm,note:val});
+  const av=avisOf(r).map(a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{})}));const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>a.nom.toLowerCase()===nm.toLowerCase());const val=parseFloat($('r_rng').value);
+  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{})});
   if(!myName())login(nm);$('rsave').disabled=true;
   try{const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
   catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}

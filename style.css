@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 /* HFARAA — styles (thème jour/nuit via light-dark()) */
 
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0c0c);--card:light-dark(#ffffff,#181818);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--acc:#06c167;--on:#06210f;--head:light-dark(#ffffff,#000);--warn:light-dark(#d92d20,#ff6b5e);--line:light-dark(#e4e4e0,#2a2a2a);--chip:light-dark(#efefeb,#222);--sh:light-dark(#0000001a,#00000080)}
@@ -219,3 +220,8 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 #minebtn{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:700;display:flex;align-items:center;gap:6px}
 #minebtn b{font-weight:500;color:var(--mute)}
 #minebtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}#minebtn[aria-pressed=true] b{color:inherit}
+
+/* Avis écrits avec la note */
+.avs{display:grid;gap:6px}
+.avs blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px}
+#rate textarea{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;color:inherit;resize:vertical;font-family:inherit}

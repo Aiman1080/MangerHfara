@@ -38,7 +38,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
   amb: "classe" | "drari" | "deux",  // obligatoire ; « classe » s'affiche « Classe / avec madame »
   cats: ["burger", "tacos"],         // obligatoire, au moins 1 id de CATS
   main: "burger",                    // main event (facultatif, doit être dans cats)
-  avis: [{ nom: "Jalil", note: 9 }], // notes individuelles ; la note générale est la moyenne (avgOf)
+  avis: [{ nom: "Jalil", note: 9, txt: "…" }], // notes individuelles + avis écrit facultatif (txt, 300 car.) ; la note générale est la moyenne (avgOf)
   prix: "15-20", cash: "oui"|"non"|"?", reco: "oui"|"bof"|"non",
   menu: "…", commentaire: "…",
   ts: 1797693345912                  // date d'ajout (tri « Derniers ajoutés »)

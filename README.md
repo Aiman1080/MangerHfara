@@ -12,7 +12,7 @@ Pensée à 90 % pour le téléphone.
 - **Main event** : la spécialité du resto est mise en avant sur la carte. À note égale, elle passe devant quand on filtre ce type.
 - **Plusieurs adresses** par resto, chacune avec son code postal.
 - **Comptes sans mot de passe** : à la première visite, on donne juste son blaze (prénom). Les notes sont liées à ce nom, et sur un autre téléphone il suffit de remettre le même blaze pour les retrouver. Le rond en haut à droite ouvre le compte (voir mes notes, changer de compte), et le filtre « Mes notes » montre ce qu'on a noté.
-- **Notes de tout le monde** : chacun donne sa note avec « Noter », et la note générale est la moyenne. Si on note deux fois, la note est remplacée.
+- **Notes de tout le monde** : chacun donne sa note avec « Noter », et la note générale est la moyenne. On peut ajouter un avis écrit avec sa note, affiché sur la carte avec le prénom. Si on note deux fois, la note et l'avis sont remplacés.
 - **« Y aller »** ouvre l'itinéraire dans Google Maps, Waze, Plans (iPhone), Citymapper ou Uber, ou copie l'adresse.
 - **Mode jour / nuit**, retenu sur chaque appareil.
 - **Pop-up d'accueil** à la première visite et **guide d'installation** sur l'écran d'accueil (iPhone et Android).
