@@ -39,6 +39,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
   cats: ["burger", "tacos"],         // obligatoire, au moins 1 id de CATS
   main: "burger",                    // main event (facultatif, doit être dans cats)
   avis: [{ nom: "Jalil", note: 9, txt: "…" }], // notes individuelles + avis écrit facultatif (txt, 300 car.) ; la note générale est la moyenne (avgOf)
+  liv: { ubereats: "https://…" | true, deliveroo: …, takeaway: … }, // dispo en livraison ; une URL https = lien direct, true = lien de recherche (livUrl)
   prix: "15-20", cash: "oui"|"non"|"?", reco: "oui"|"bof"|"non",
   menu: "…", commentaire: "…",
   ts: 1797693345912                  // date d'ajout (tri « Derniers ajoutés »)

@@ -236,3 +236,9 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .avh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .avn{background:var(--acc);color:var(--on);border-radius:8px;padding:2px 8px;font-weight:900;font-size:14px}
 #avlist p{margin:6px 0 0;color:var(--ink)!important;white-space:pre-wrap;overflow-wrap:anywhere}#avlist p.none{color:var(--mute)!important;font-size:14px}
+
+/* Livraison (Uber Eats, Deliveroo, Takeaway) */
+.liv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}.liv>span{color:var(--mute)}
+.liv a{border-radius:999px;padding:5px 12px;font-weight:700;text-decoration:none;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
+#fliv{display:flex;flex-wrap:wrap;gap:8px}
+#fliv button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700}

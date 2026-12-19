@@ -14,6 +14,10 @@ const CATS=[
   {id:'dessert',n:'Dessert',c:'#db2777'},
   {id:'autre',n:'Autre',c:'#57534e'}
 ];
+const LIV=[{id:'ubereats',n:'Uber Eats',c:'#06c167',t:'#000'},{id:'deliveroo',n:'Deliveroo',c:'#00ccbc',t:'#fff'},{id:'takeaway',n:'Takeaway',c:'#ff8000',t:'#fff'}];
+const livOf=r=>{const o=r&&r.liv&&typeof r.liv==='object'?r.liv:{};return LIV.filter(p=>o[p.id])};
+const livUrl=(r,p)=>{const v=r.liv&&r.liv[p.id];if(typeof v==='string'&&v.startsWith('https://'))return v;const q=encodeURIComponent(r.nom);return p.id==='ubereats'?'https://www.ubereats.com/be/search?q='+q:'https://www.google.com/search?q='+q+'+'+encodeURIComponent(p.n+' Bruxelles')};
+let fliv=new Set();
 const CM={};let custom=[],ALL=[];
 // Types ajoutés par la bande (collection « cats »), affichés avant « Autre »
 const PAL=['#0f766e','#7c3aed','#be185d','#1d4ed8','#b45309','#15803d','#9f1239','#4338ca','#0e7490','#a21caf'];
@@ -57,10 +61,10 @@ function drawCats(){
 }
 
 function draw(){
-  const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  const q=$('q').value.trim().toLowerCase(),am=$('amb').value,lf=$('livf').value,cp=$('com').value,s=$('sort').value;
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!lf||(lf==='any'?livOf(r).length>0:livOf(r).some(p=>p.id===lf)))&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
-  $('fcount').textContent=[cp,am].filter(Boolean).length||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${mine?' · Mes notes':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
+  $('fcount').textContent=[cp,am,lf].filter(Boolean).length||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${mine?' · Mes notes':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
     const n=avgOf(r),av=avisOf(r),nc=nCount(r);
@@ -68,6 +72,7 @@ function draw(){
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc(r.adresse||comName(r.cp)||'Adresse à compléter')}</div>${allAdr(r).length>1?`<div class="more">+ ${allAdr(r).length-1} autre${allAdr(r).length>2?'s':''} adresse${allAdr(r).length>2?'s':''}</div>`:''}</div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')||'<span class="tag" style="background:#999">À classer</span>'}</div>
+      ${livOf(r).length?`<div class="liv"><span>Livraison :</span>${livOf(r).map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener" style="background:${p.c};color:${p.t}">${p.n}</a>`).join('')}</div>`:''}
       <div class="facts">${r.prix?`<span>${esc(r.prix)} €</span>`:''}${r.cp?`<span>${esc(comName(r.cp))}</span>`:''}${r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'<span>Carte OK</span>':''}${r.amb==='classe'?'<span class="amb">Classe / avec madame</span>':r.amb==='drari'?'<span class="amb">Avec les drari</span>':r.amb==='deux'?'<span class="amb">Classe, madame et drari</span>':''}${r.reco==='oui'?'<span>Recommandé</span>':r.reco==='bof'?'<span>Ça passe</span>':r.reco==='non'?'<span>Pas recommandé</span>':''}</div>
       ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
       ${(()=>{const tx=av.filter(a=>a.txt);if(!tx.length)return '';return `<div class="avs">${tx.slice(0,2).map(a=>`<button type="button" class="avq" data-avis="${esc(r.id)}"><span class="avt">${esc(a.txt)}</span><cite>— ${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></button>`).join('')}${tx.length>2||av.length>tx.length&&tx.length?`<button type="button" class="avmore" data-avis="${esc(r.id)}">Voir tous les avis (${av.length})</button>`:''}</div>`})()}${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
@@ -82,7 +87,7 @@ function openForm(r){
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
   $('trs').innerHTML='';const av0=r?avisOf(r):[];if(av0.length)av0.forEach(a=>trow(a.nom,a.note));else trow(myName(),'');$('f_cash').value=r?.cash||'?';$('f_menu').value=r?.menu||'';
-  $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';
+  $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
 
@@ -101,7 +106,7 @@ async function save(e){
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
   const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:nm,note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{})}});
   const old=rows.find(x=>x.id===editing);
-  const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,cats:[...fsel],ts:old?.ts||Date.now()};
+  const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
   const id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   $('save').disabled=true;
   try{await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
@@ -206,8 +211,8 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
   c.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
-['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
-$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';drawCats();draw()}if(e.target.id==='add2')openForm()});
+['q','com','sort','amb','livf'].forEach(i=>$(i).addEventListener('input',draw));
+$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';$('livf').value='';drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
@@ -220,6 +225,8 @@ async function addCat(){
 }
 $('nc_add').addEventListener('click',addCat);
 $('nc_in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCat()}});
+function drawFliv(){$('fliv').innerHTML=LIV.map(p=>`<button type="button" data-lv="${p.id}" aria-pressed="${fliv.has(p.id)}" style="${fliv.has(p.id)?'background:'+p.c+';color:'+p.t+';border-color:transparent':''}">${p.n}</button>`).join('')}
+$('fliv').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;const k=b.dataset.lv;fliv.has(k)?fliv.delete(k):fliv.add(k);drawFliv()});
 $('fcats').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const c=b.dataset.fc;fsel.has(c)?fsel.delete(c):fsel.add(c);drawFcats();if(fsel.size)$('fcats').classList.remove('bad')});
 $('add').addEventListener('click',()=>openForm());
 $('fab').addEventListener('click',()=>openForm());
@@ -234,7 +241,7 @@ $('del').addEventListener('click',async()=>{
   $('del').dataset.sure='';$('del').textContent='Supprimer';
 });
 
-addEventListener('claude:export',e=>e.detail.setRows('#list',rows.map(r=>({Nom:r.nom,Types:(r.cats||[]).map(c=>CM[c]?.n).join(', '),'Main event':CM[r.main]?.n||'',Adresse:allAdr(r).map(x=>x.adresse).join(' | '),Commune:comName(r.cp),Prix:r.prix,Note:avgOf(r),'Testé par':avisOf(r).map(a=>a.nom+(a.note!=null?' ('+a.note+')':'')).join(', '),Cash:r.cash,Menu:r.menu,Avis:r.commentaire,Ambiance:r.amb,Recommandé:r.reco}))));
+addEventListener('claude:export',e=>e.detail.setRows('#list',rows.map(r=>({Nom:r.nom,Types:(r.cats||[]).map(c=>CM[c]?.n).join(', '),'Main event':CM[r.main]?.n||'',Adresse:allAdr(r).map(x=>x.adresse).join(' | '),Commune:comName(r.cp),Prix:r.prix,Note:avgOf(r),'Testé par':avisOf(r).map(a=>a.nom+(a.note!=null?' ('+a.note+')':'')).join(', '),Cash:r.cash,Menu:r.menu,Avis:r.commentaire,Ambiance:r.amb,Livraison:livOf(r).map(p=>p.n).join(', '),Recommandé:r.reco}))));
 
 // Hors de Claude (ex. GitHub Pages ou fichier ouvert en local) : petite base de remplacement
 // qui imite l'API db de Claude (collection().onSnapshot, doc().set/update/delete) avec localStorage.
