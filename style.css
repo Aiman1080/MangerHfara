@@ -299,3 +299,10 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 /* Secours sans <dialog> */
 dialog:not([open]){display:none}
 .nodlg dialog[open]{position:fixed;left:0;right:0;bottom:0;margin:0 auto;z-index:100;display:block;max-height:92vh;overflow:auto;box-shadow:0 0 0 100vmax #0009}
+
+/* Déjà noté */
+.r{position:relative}
+.r.mine{box-shadow:0 0 0 2px var(--acc),0 10px 24px -14px var(--sh)}
+.done{position:absolute;top:-10px;left:16px;display:inline-flex;align-items:center;gap:4px;background:var(--acc);color:var(--on);font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px}
+.act button.rated{border-color:var(--acc);color:var(--acc2);font-size:14px}
+#list{padding-top:6px}

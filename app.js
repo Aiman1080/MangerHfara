@@ -71,14 +71,14 @@ function draw(){
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
     const n=avgOf(r),av=avisOf(r),nc=nCount(r),mc=r.main&&CM[r.main]?r.main:(r.cats||[]).find(c=>CM[c]),rest=(r.cats||[]).filter(c=>CM[c]&&c!==mc).length;
-    const tx=av.filter(a=>a.txt),one=tx.find(a=>same(a.nom,myName()))||tx[tx.length-1];
-    return `<article class="r" data-det="${esc(r.id)}">
+    const myA=av.find(a=>same(a.nom,myName())),myN=myA?noteNum(myA.note):null;const tx=av.filter(a=>a.txt),one=tx.find(a=>same(a.nom,myName()))||tx[tx.length-1];
+    return `<article class="r${myA?' mine':''}" data-det="${esc(r.id)}">${myA?'<span class="done"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Déjà noté</span>':''}
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}</div><div class="tags">${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}</div>
       ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1||tx.length>1?'Voir les '+av.length+' avis et tout le détail':'Voir le détail'}</button>
-      <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button></div>
+      <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}"${myA?' class="rated"':''}>${myA?'Ta note : '+(myN!=null?esc(String(myN).replace('.',',')):'?')+' · changer':'Noter'}</button></div>
     </article>`}).join('');
 }
 
@@ -147,6 +147,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
     <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>`;
+  {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
 $('dclose').onclick=()=>$('det').close();
 $('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
