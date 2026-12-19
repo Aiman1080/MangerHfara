@@ -366,7 +366,7 @@ dialog:not([open]){display:none}
 }
 #fab{display:none}
 @media (max-width:700px){#fab{display:flex}}
-@media (max-width:700px){.seeall{display:none}.r::after{content:"›";position:absolute;right:12px;top:50%;font-size:22px;color:var(--mute);display:none}}
+@media (max-width:700px){.seeall{display:flex;align-items:center;gap:2px;min-height:36px;font-size:14px;font-weight:700;color:var(--acc);padding:0}.r::after{content:"›";position:absolute;right:12px;top:50%;font-size:22px;color:var(--mute);display:none}}
 
 /* Barre des types : 10 max + « Plus » */
 .cat.more{color:var(--acc);font-weight:700}
@@ -396,3 +396,5 @@ dialog:not([open]){display:none}
 
 .tr.lock input{opacity:.65}
 #trlock{font-size:13px;color:var(--mute);margin:4px 0 0}
+
+.seeall svg{flex:none}
