@@ -56,8 +56,10 @@ const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me)
 function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>d.remove();$('trs').append(d);return d}
 function drawCats(){
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
-  const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(ALL.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
-  $('cats').innerHTML=list.map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${c.id?`<span class="dot" style="background:${c.c}"></span>`:''}${esc(c.n)} <b>${c.id?(cnt[c.id]||0):rows.length}</b></button>`).join('');
+  const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const srt=ALL.filter(c=>cnt[c.id]).map((c,i)=>[c,i]).sort((x,y)=>cnt[y[0].id]-cnt[x[0].id]||x[1]-y[1]).map(x=>x[0]);
+  const top=srt.filter(c=>cnt[c.id]>=2).slice(0,10);if(cat&&!top.some(c=>c.id===cat)&&CM[cat])top.push(CM[cat]);const rest=srt.filter(c=>!top.includes(c));
+  $('cats').innerHTML=[{id:'',n:'Tout'}].concat(top).map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${esc(c.n)}</button>`).join('')+(rest.length?`<button class="cat more" type="button" id="catmore">+ Plus</button>`:'');
+  $('mlist').innerHTML=srt.map(c=>`<button type="button" data-c="${c.id}" aria-pressed="${cat===c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}<b>${cnt[c.id]}</b></button>`).join('');
   const sel=$('com'),cur=sel.value,cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();
   sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('');
   if(cps.includes(cur))sel.value=cur;
@@ -237,6 +239,7 @@ function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello
   $('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
 $('me').addEventListener('click',openAcct);
 $('bell').addEventListener('click',openNotifs);
+$('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;$('catdlg').close();drawCats();draw()});$('mclose').addEventListener('click',()=>$('catdlg').close());
 $('nclose').onclick=()=>$('notifs').close();
 $('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').close();return}const b=e.target.closest('[data-nr]');if(b){$('notifs').close();openDet(rows.find(r=>r.id===b.dataset.nr))}});
 $('npush').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){toast('Notifs activées sur ce téléphone');$('npush').hidden=true;$('nok').hidden=false}else toast('Notifs refusées : tu peux les réactiver dans les réglages du navigateur')}catch(e){}};
@@ -264,7 +267,7 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
   addEventListener('pointerup',()=>{if(!down)return;down=false;setTimeout(()=>c.classList.remove('drag'),0)});
   c.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
 }
-$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
+$('cats').addEventListener('click',e=>{if(e.target.closest('#catmore')){$('catdlg').showModal();return}const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
 ['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
 $('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs='';drawLivf();pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
