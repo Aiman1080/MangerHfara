@@ -50,6 +50,7 @@
       <option value="nom">A → Z</option>
       <option value="new">Derniers ajoutés</option>
     </select>
+    <div id="payf" role="group" aria-label="Paiement"><span>Paiement :</span><button type="button" data-pay="carte" aria-pressed="false">Carte acceptée</button><button type="button" data-pay="cash" aria-pressed="false">Cash seulement</button></div>
     <div id="livf" role="group" aria-label="Livraison"><span>Livraison :</span></div>
     <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
     </div>
@@ -103,7 +104,7 @@
           <label>Prix moyen (€)<input id="f_prix" maxlength="12" placeholder="10 ou 15-20"></label>
         </div>
         <div class="two">
-          <label>Cash seulement ?<select id="f_cash"><option value="?">Je sais pas</option><option value="non">Non, carte OK</option><option value="oui">Oui, cash only</option></select></label>
+          <label>Paiement par carte ?<select id="f_cash"><option value="?">Je sais pas</option><option value="non">Oui, carte acceptée</option><option value="oui">Non, cash seulement</option></select></label>
           <label>Manger sur place ?<select id="f_place"><option value="?">Je sais pas</option><option value="oui">Oui, on peut</option><option value="non">Non, à emporter</option></select></label>
           <label>Tu recommandes ?<select id="f_reco"><option value="oui">Oui</option><option value="bof">Bof, ça passe</option><option value="non">Non</option></select></label>
         </div>
