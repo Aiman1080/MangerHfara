@@ -398,3 +398,4 @@ dialog:not([open]){display:none}
 #trlock{font-size:13px;color:var(--mute);margin:4px 0 0}
 
 .seeall svg{flex:none}
+@media (max-width:700px){#catw.cl #cprev,#catw.cr #cnext{display:none}#catw.cl::before,#catw.cr::after{width:28px}}
