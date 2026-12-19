@@ -57,7 +57,7 @@ function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.in
 function drawCats(){
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
   const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const srt=ALL.filter(c=>cnt[c.id]).map((c,i)=>[c,i]).sort((x,y)=>cnt[y[0].id]-cnt[x[0].id]||x[1]-y[1]).map(x=>x[0]);
-  const top=srt.filter(c=>cnt[c.id]>=2).slice(0,10);if(cat&&!top.some(c=>c.id===cat)&&CM[cat])top.push(CM[cat]);const rest=srt.filter(c=>!top.includes(c));
+  const top=srt.filter(c=>cnt[c.id]>=2).slice(0,7);if(cat&&!top.some(c=>c.id===cat)&&CM[cat])top.push(CM[cat]);const rest=srt.filter(c=>!top.includes(c));
   $('cats').innerHTML=[{id:'',n:'Tout'}].concat(top).map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${esc(c.n)}</button>`).join('')+(rest.length?`<button class="cat more" type="button" id="catmore">+ Plus</button>`:'');
   $('mlist').innerHTML=srt.map(c=>`<button type="button" data-c="${c.id}" aria-pressed="${cat===c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}<b>${cnt[c.id]}</b></button>`).join('');
   const sel=$('com'),cur=sel.value,cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();
