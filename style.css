@@ -337,3 +337,33 @@ dialog:not([open]){display:none}
 #discbtn b{font-weight:500;color:var(--mute)}
 #discbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}#discbtn[aria-pressed=true] b{color:inherit}
 @media (max-width:420px){.infobar #info{font-size:14px}#discbtn,#minebtn{padding:6px 10px;font-size:14px}}
+
+/* Version compacte téléphone */
+@media (max-width:700px){
+  header{padding:10px 12px 44px}
+  .logo{gap:8px}.logo .lg{width:56px;border-width:2px;border-radius:12px}
+  h1{font-size:25px}.logo span{font-size:12px;margin-top:1px}
+  #bell,#me,#mode{width:38px!important;height:38px!important;min-height:38px!important}
+  #me{font-size:16px}#bell svg{width:19px;height:19px}#mode svg{width:17px;height:17px}
+  #bar{margin-top:-32px}#bar .in{padding:0 10px 8px}
+  #cats{gap:6px;padding-top:8px}.cat{min-height:40px;padding:6px 12px;font-size:14px;border-radius:13px}.cat b{font-size:12px}.dot{width:9px;height:9px}
+  #tools{margin-top:4px}#q,#ftog,#tools select{min-height:40px;font-size:16px;padding:6px 10px;border-radius:11px}#ftog{font-size:14px}
+  #sels select{font-size:14px}#livf button,#payf button{min-height:38px;padding:4px 10px;font-size:13px}
+  main{padding:10px 10px calc(84px + env(safe-area-inset-bottom))}
+  .infobar{margin-bottom:10px}.infobar #info{font-size:13px}
+  #discbtn,#minebtn{min-height:34px;padding:3px 10px;font-size:13px;border-width:1.5px}
+  #list{gap:10px;padding-top:8px}
+  .r{padding:12px 12px 10px;border-radius:16px;gap:6px}
+  .r h2{font-size:17px}.where{font-size:13px;margin-top:0}
+  .note{font-size:17px;padding:4px 8px;border-radius:10px}.note small{font-size:10px;margin-top:1px}.note.none{font-size:12px}
+  .tags{gap:4px}.tag{font-size:12px;padding:2px 8px}.tag.main{font-size:12px;padding:2px 8px;box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--acc)}
+  .flag,.tliv{font-size:11px;padding:1px 7px}
+  .one{padding:7px 10px;font-size:14px;border-radius:10px}.one cite{font-size:12px;margin-top:2px}
+  .seeall{min-height:28px;font-size:13px;padding:0 2px}
+  .act{gap:6px;padding-top:2px}.act button{min-height:40px;font-size:14px;padding:6px;border-radius:11px}
+  .done{top:-8px;left:12px;font-size:10px;padding:2px 8px}
+  #fab{left:auto;right:14px;width:auto;min-height:50px;padding:0 18px;border-radius:999px;display:flex;align-items:center;gap:6px;font-size:16px}
+}
+#fab{display:none}
+@media (max-width:700px){#fab{display:flex}}
+@media (max-width:700px){.seeall{display:none}.r::after{content:"›";position:absolute;right:12px;top:50%;font-size:22px;color:var(--mute);display:none}}
