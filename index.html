@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graille Bruxelles</title>
+<meta name="claude:search" content="HFARAA : guide de bonnes adresses de snacks et restos à Bruxelles, partagé entre amis. On filtre en un tap par type (burger, pizza, kapsalon, tacos, hot-dog, sandwich, pâtes, grillades…), par commune, par ambiance (classe ou avec madame, ou entre potes), par prix ou par note, et on peut ajouter ou reclasser une adresse. Une fenêtre d’accueil explique l’appli et comment l’installer sur l’écran d’accueil d’un iPhone ou d’un Android. Thème jour clair et thème nuit sombre au choix, accent vert, style street-food, « Y aller » propose Google Maps, Waze, Plans, Citymapper ou Uber. Comme un mini TheFork ou un carnet d'adresses collaboratif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="in">
+    <div>
+      <div class="logo">
+        <img class="lg" alt="" src="assets/logo.jpg">
+        <div><h1>HFARAA</h1><span>Graille Bruxelles</span></div>
+      </div>
+      <p>Les adresses testées par la bande. Choisis ce que tu veux manger, on te dit où aller.</p>
+    </div>
+    <div class="hb">
+      <button id="mode" type="button" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="currentColor"/></svg><span id="modet" class="lb">Mode nuit</span></button>
+      <button id="inst" type="button" aria-label="Installer l’appli"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lb">Installer l’appli</span></button>
+      <button id="add" type="button">+ Ajouter une adresse</button>
+    </div>
+  </div>
+</header>
+
+<div id="bar"><div class="in">
+  <div id="catw">
+    <button class="cnav" id="cprev" type="button" aria-label="Défiler à gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="cats" role="group" aria-label="Type de nourriture"></div>
+    <button class="cnav" id="cnext" type="button" aria-label="Défiler à droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="tools">
+    <div id="qrow"><input id="q" type="search" enterkeyhint="search" placeholder="Chercher un resto, un plat, une rue…" aria-label="Recherche"><button id="ftog" type="button" aria-expanded="false" aria-controls="sels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Filtres<b id="fcount"></b></button></div>
+    <div id="sels">
+    <select id="com" aria-label="Commune"><option value="">Toutes les communes</option></select>
+    <select id="sort" aria-label="Trier">
+      <option value="note">Mieux notés</option>
+      <option value="prix">Moins chers</option>
+      <option value="nom">A → Z</option>
+      <option value="new">Derniers ajoutés</option>
+    </select>
+    <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
+    </div>
+  </div>
+</div></div>
+
+<main>
+  <p id="info">Chargement des adresses…</p>
+  <div id="list"></div>
+</main>
+<button id="fab" type="button">+ Ajouter une adresse</button>
+
+<dialog id="dlg">
+  <form id="f" method="dialog">
+    <h3 id="ftitle">Nouvelle adresse</h3>
+    <div class="req">
+      <label><span>Nom du resto <em>*</em></span><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya"></label>
+      <label><span>Adresse <em>*</em></span><input id="f_adr" maxlength="120" placeholder="Rue, numéro, code postal"></label>
+      <div class="two">
+        <label><span>Code postal <em>*</em></span><input id="f_cp" inputmode="numeric" maxlength="4" placeholder="1080"></label>
+        <label><span>Ambiance <em>*</em></span><select id="f_amb"><option value="">Choisis…</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option><option value="deux">Les deux</option></select></label>
+      </div>
+      <div id="extra"></div>
+      <button id="addadr" type="button">+ Autre adresse (même resto)</button>
+      <div>
+        <div class="lbl">C'est quoi comme graille ? <em>*</em> <span>(plusieurs choix possibles)</span></div>
+        <div id="fcats"></div>
+        <div id="mainw" hidden>
+          <div class="lbl" style="margin-top:12px">Le main event de l’endroit ? <span>(facultatif, ce qui fait leur réputation)</span></div>
+          <div id="fmain"></div>
+        </div>
+      </div>
+    </div>
+    <div class="testers">
+      <div class="lbl">Qui a testé ? <span>(facultatif, chacun met sa note)</span></div>
+      <div id="trs"></div>
+      <button id="addtr" type="button">+ Ajouter quelqu’un</button>
+    </div>
+    <details id="opt">
+      <summary>Plus d'infos <span>(facultatif)</span></summary>
+      <div class="optin">
+        <div class="two">
+          <label>Prix moyen (€)<input id="f_prix" maxlength="12" placeholder="10 ou 15-20"></label>
+        </div>
+        <div class="two">
+          <label>Cash seulement ?<select id="f_cash"><option value="?">Je sais pas</option><option value="non">Non, carte OK</option><option value="oui">Oui, cash only</option></select></label>
+          <label>Tu recommandes ?<select id="f_reco"><option value="oui">Oui</option><option value="bof">Bof, ça passe</option><option value="non">Non</option></select></label>
+        </div>
+        <label>Ce qu'il faut prendre<input id="f_menu" maxlength="160"></label>
+        <label>Ton avis<textarea id="f_com" maxlength="300"></textarea></label>
+      </div>
+    </details>
+    <p id="err"></p>
+    <div class="foot">
+      <button id="del" type="button" hidden>Supprimer</button>
+      <button id="cancel" type="button">Annuler</button>
+      <button id="save" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="go">
+  <h3 id="goname">Y aller</h3>
+  <p id="goadr"></p>
+  <div id="gopick"></div>
+  <div id="apps"></div>
+  <button id="goclose" type="button">Fermer</button>
+</dialog>
+<dialog id="hello" class="pop"><div class="pin">
+  <h3>Bienvenue sur HFARAA</h3>
+  <p>Les bonnes adresses de graille de la bande, à Bruxelles et autour.</p>
+  <ol class="steps">
+    <li><span><b>Choisis ce que tu veux manger</b>Burger, kapsalon, tacos, pizza… touche un bouton en haut.</span></li>
+    <li><span><b>Appuie sur « Y aller »</b>Ouvre l’itinéraire dans Google Maps, Waze, Plans ou Citymapper.</span></li>
+    <li><span><b>Ajoute tes adresses</b>Obligatoire : nom, adresse, code postal, ambiance et type de graille. Tout le monde peut donner sa note avec « Noter ».</span></li>
+  </ol>
+  <p class="tip">Astuce : installe HFARAA sur ton téléphone pour l’ouvrir comme une appli.</p>
+  <div class="pb"><button type="button" id="hinst">Installer sur mon tél</button><button type="button" class="main" id="hok">C’est parti</button></div>
+</div></dialog>
+<dialog id="install" class="pop"><div class="pin">
+  <h3>Installer HFARAA</h3>
+  <p>L’appli s’ajoute sur ton écran d’accueil avec une icône, comme une vraie appli. Il faut être connecté à Claude dans ton navigateur.</p>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-os="ios">iPhone</button><button type="button" role="tab" data-os="and">Android</button></div>
+  <ol class="steps" id="ios">
+    <li><span><b>Ouvre le lien dans Safari</b>Pas dans l’appli Claude ni Instagram : copie le lien ci-dessous et colle-le dans Safari.</span></li>
+    <li><span><b>Touche le bouton Partager</b>Le carré avec une flèche vers le haut, en bas de l’écran.</span></li>
+    <li><span><b>Choisis « Sur l’écran d’accueil »</b>Descends un peu dans la liste si tu ne le vois pas.</span></li>
+    <li><span><b>Appuie sur « Ajouter »</b>L’icône HFARAA apparaît sur ton écran d’accueil.</span></li>
+  </ol>
+  <ol class="steps" id="and" hidden>
+    <li><span><b>Ouvre le lien dans Chrome</b>Copie le lien ci-dessous et colle-le dans Chrome.</span></li>
+    <li><span><b>Touche le menu ⋮</b>Les trois points en haut à droite.</span></li>
+    <li><span><b>Choisis « Ajouter à l’écran d’accueil »</b>Ou « Installer l’application » selon ton téléphone.</span></li>
+    <li><span><b>Confirme avec « Ajouter »</b>L’icône apparaît sur ton écran d’accueil.</span></li>
+  </ol>
+  <div class="pb"><button type="button" id="clink">Copier le lien</button><button type="button" class="main" id="iok">Compris</button></div>
+</div></dialog>
+<dialog id="rate" class="pop"><div class="pin">
+  <h3 id="rtitle">Noter</h3>
+  <p id="rinfo"></p>
+  <label>Ton prénom<input id="r_nom" type="text" maxlength="30" placeholder="Prénom"></label>
+  <div class="big"><span id="r_val">8</span><small>/10</small></div>
+  <input id="r_rng" type="range" min="0" max="10" step="0.5" value="8" aria-label="Ta note sur 10">
+  <div class="qk" id="r_qk"></div>
+  <p id="rerr" style="color:var(--warn);font-weight:500"></p>
+  <div class="pb"><button type="button" id="rcancel">Annuler</button><button type="button" class="main" id="rsave">Enregistrer ma note</button></div>
+</div></dialog>
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+<script type="module" src="hot-reload.js"></script>
+</body>
+</html>

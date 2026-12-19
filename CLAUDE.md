@@ -1,0 +1,62 @@
+# CLAUDE.md — notes pour reprendre HFARAA
+
+Contexte : appli web de bonnes adresses de snacks à Bruxelles pour une bande de potes. Elle est d'abord hébergée comme **artifact Claude** (claude.ai), avec une base de données partagée. Le propriétaire est Aïman. Les textes de l'interface sont en français familier bruxellois (« graille », « drari », « madame »), à garder tel quel.
+
+## Règles du projet
+
+- **HTML, CSS et JavaScript simples**, sans framework, sans build et sans dépendance (seulement la police Rubik de Google Fonts).
+- **Mobile d'abord** : environ 90 % des utilisateurs sont sur téléphone. Toute modification se teste à 390 px de large. Les cibles tactiles font au moins 44 px et les champs 16 px (sinon iOS zoome).
+- **Thème jour / nuit** : couleurs en variables CSS avec `light-dark()` dans `:root`. Le bouton pose `data-mode="light|dark"` sur `<html>` (localStorage `hfaraa-mode`). Claude peut aussi poser `data-theme`, qui est respecté.
+- **Accent** : vert `--acc: #06c167`, avec le texte `--on` (vert très foncé) par-dessus. Il n'y a pas d'emoji comme icônes, les icônes sont en SVG inline.
+- **Sécurité** : toute donnée venant de la base passe par `esc()` avant d'entrer dans du HTML.
+
+## Architecture (`app.js`)
+
+Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat` (le type filtré), `db`, `editing`, `fsel` (types cochés dans le formulaire) et `fmain` (le main event).
+
+- `CATS` : la liste des types (`id`, `n` pour le libellé, `c` pour la couleur). Pour ajouter ou retirer un type, on modifie ce tableau. Si un type est retiré, il faut aussi le retirer des documents qui l'utilisent.
+- `COMMUNES` : correspondance code postal → nom de commune.
+- `drawCats()` dessine la barre des types, triée par nombre d'adresses, et la liste des communes. `draw()` filtre, trie et dessine les cartes.
+- `openForm(r)` ouvre le formulaire et `save(e)` le valide puis l'enregistre avec `db.doc('restos/'+id).set(d)`.
+- `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
+- `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`.
+- `localDb()` est la base de remplacement en `localStorage`, utilisée quand `window.claude` n'existe pas (hors de Claude).
+
+## Données : collection `restos`, un document par resto
+
+```js
+{
+  nom: "Chez Beri",                  // obligatoire
+  adresse: "Rue Haute 189, 1000 Bruxelles", // obligatoire
+  cp: "1000",                        // obligatoire, 4 chiffres
+  autres: [{ adresse, cp }],         // adresses en plus (cp obligatoire)
+  amb: "classe" | "drari" | "deux",  // obligatoire ; « classe » s'affiche « Classe / avec madame »
+  cats: ["burger", "tacos"],         // obligatoire, au moins 1 id de CATS
+  main: "burger",                    // main event (facultatif, doit être dans cats)
+  avis: [{ nom: "Jalil", note: 9 }], // notes individuelles ; la note générale est la moyenne (avgOf)
+  prix: "15-20", cash: "oui"|"non"|"?", reco: "oui"|"bof"|"non",
+  menu: "…", commentaire: "…",
+  ts: 1797693345912                  // date d'ajout (tri « Derniers ajoutés »)
+}
+```
+
+Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`. `avisOf(r)` les convertit à l'affichage, et le prochain enregistrement par le formulaire les remplace par `avis`.
+
+## Base de données dans Claude
+
+- On l'obtient avec `const db = await window.claude.use('db')`. Elle vaut `null` si elle est indisponible.
+- On s'abonne une seule fois : `db.collection('restos').onSnapshot(...)`.
+- Droits : pour écrire, il faut au minimum le niveau « contribuer » (`interact`). Un simple lecteur ne peut jamais écrire, et ce n'est pas réglable.
+- Ne jamais enregistrer de données de départ au chargement.
+
+## Fonctions propres à l'artifact Claude
+
+Hors de Claude, elles ne font rien et la page marche quand même :
+
+- `window.claude.hot` (dans `hot-reload.js`) remet les champs remplis après une mise à jour.
+- L'événement `claude:export` fournit l'export en tableau.
+- `LINK` dans `app.js` est le lien de partage de l'artifact, copié par le bouton « Copier le lien » du guide d'installation.
+
+## Tester
+
+Ouvrir `index.html` avec un serveur local (`python3 -m http.server`), à 390 × 844 en mode jour puis nuit. Vérifier que la page n'a pas de défilement horizontal, puis tester le formulaire (champs obligatoires), Noter, Y aller (plusieurs adresses) et les filtres.

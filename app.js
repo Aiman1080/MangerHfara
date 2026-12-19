@@ -1,0 +1,215 @@
+/* HFARAA — logique de l’appli. Voir README.md et CLAUDE.md. */
+(() => {
+const CATS=[
+  {id:'burger',n:'Burger',c:'#d62828'},
+  {id:'pizza',n:'Pizza',c:'#e76f51'},
+  {id:'kapsalon',n:'Kapsalon',c:'#b5651d'},
+  {id:'tacos',n:'Tacos',c:'#2a9d8f'},
+  {id:'hotdog',n:'Hot-dog',c:'#c2410c'},
+  {id:'sandwich',n:'Sandwich',c:'#a16207'},
+  {id:'snack',n:'Snack / pita',c:'#6a4c93'},
+  {id:'grill',n:'Grillades',c:'#7f1d1d'},
+  {id:'poulet',n:'Poulet',c:'#d97706'},
+  {id:'pates',n:'Pâtes',c:'#c99700'},
+  {id:'dessert',n:'Dessert',c:'#db2777'},
+  {id:'autre',n:'Autre',c:'#57534e'}
+];
+const CM={};CATS.forEach(c=>CM[c.id]=c);
+const COMMUNES={'1000':'Bruxelles-Ville','1020':'Laeken','1030':'Schaerbeek','1040':'Etterbeek','1050':'Ixelles','1060':'Saint-Gilles','1070':'Anderlecht','1080':'Molenbeek','1081':'Koekelberg','1082':'Berchem-Ste-Agathe','1083':'Ganshoren','1090':'Jette','1120':'Neder-Over-Heembeek','1130':'Haren','1140':'Evere','1150':'Woluwe-St-Pierre','1160':'Auderghem','1170':'Watermael-Boitsfort','1180':'Uccle','1190':'Forest','1200':'Woluwe-St-Lambert','1210':'Saint-Josse','1800':'Vilvorde'};
+const $=i=>document.getElementById(i);
+function isNight(){const m=document.documentElement.dataset.mode;if(m)return m==='dark';const t=document.documentElement.dataset.theme;if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
+function setMode(m){const r=document.documentElement;if(m)r.dataset.mode=m;r.classList.toggle('night',isNight());$('modet').textContent=isNight()?'Mode jour':'Mode nuit'}
+try{setMode(localStorage.getItem('hfaraa-mode')||'')}catch(e){setMode('')}
+$('mode').addEventListener('click',()=>{const m=isNight()?'light':'dark';setMode(m);try{localStorage.setItem('hfaraa-mode',m)}catch(e){}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setMode(''));
+new MutationObserver(()=>setMode('')).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rows=[],cat='',db=null,editing=null,fsel=new Set(),fmain='';
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+const priceNum=p=>{const m=String(p||'').match(/\d+([.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):999};
+const noteNum=n=>{const v=parseFloat(String(n??'').replace(',','.'));return isNaN(v)?null:Math.min(10,Math.max(0,v))};
+const comName=cp=>COMMUNES[cp]||(cp?cp:'');
+
+const allAdr=r=>[{adresse:r.adresse,cp:r.cp},...(Array.isArray(r.autres)?r.autres:[])].filter(x=>x&&(x.adresse||x.cp));
+const cpOf=t=>{const m=String(t||'').match(/\b([1-9]\d{3})\b/);return m?m[1]:''};
+function xrow(v,c){const d=document.createElement('div');d.className='xr';d.innerHTML='<input class="xa" maxlength="120" placeholder="Autre adresse : rue, numéro" aria-label="Autre adresse"><input class="xc" inputmode="numeric" maxlength="4" placeholder="CP *" aria-label="Code postal de cette adresse"><button type="button" aria-label="Retirer cette adresse">×</button>';const a=d.querySelector('.xa'),k=d.querySelector('.xc');a.value=v||'';k.value=c||cpOf(v);a.oninput=()=>{const m=cpOf(a.value);if(m&&!k.dataset.t)k.value=m};k.oninput=()=>{k.dataset.t=k.value?'1':''};if(c)k.dataset.t='1';d.querySelector('button').onclick=()=>d.remove();$('extra').append(d);return d}
+const avisOf=r=>Array.isArray(r.avis)?r.avis.filter(a=>a&&(a.nom||a.note!=null)):((r.par||noteNum(r.note)!=null)?[{nom:r.par||'',note:noteNum(r.note)}]:[]);
+const avgOf=r=>{const n=avisOf(r).map(a=>noteNum(a.note)).filter(v=>v!=null);return n.length?Math.round(n.reduce((x,y)=>x+y,0)/n.length*10)/10:null};
+const nCount=r=>avisOf(r).filter(a=>noteNum(a.note)!=null).length;
+const myName=()=>{try{return localStorage.getItem('hfaraa-nom')||''}catch(e){return ''}};
+const setMyName=n=>{try{if(n)localStorage.setItem('hfaraa-nom',n)}catch(e){}};
+function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>d.remove();$('trs').append(d);return d}
+function drawCats(){
+  const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
+  const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(CATS.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
+  $('cats').innerHTML=list.map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${c.id?`<span class="dot" style="background:${c.c}"></span>`:''}${esc(c.n)} <b>${c.id?(cnt[c.id]||0):rows.length}</b></button>`).join('');
+  const sel=$('com'),cur=sel.value,cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('');
+  if(cps.includes(cur))sel.value=cur;
+}
+
+function draw(){
+  const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  l.sort((a,b)=>(cat?(b.main===cat)-(a.main===cat):0)||(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1)));
+  $('fcount').textContent=[cp,am].filter(Boolean).length||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
+  if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
+  $('list').innerHTML=l.map(r=>{
+    const n=avgOf(r),av=avisOf(r),nc=nCount(r);
+    return `<article class="r">
+      <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc(r.adresse||comName(r.cp)||'Adresse à compléter')}</div>${allAdr(r).length>1?`<div class="more">+ ${allAdr(r).length-1} autre${allAdr(r).length>2?'s':''} adresse${allAdr(r).length>2?'s':''}</div>`:''}</div>
+      ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
+      <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')||'<span class="tag" style="background:#999">À classer</span>'}</div>
+      <div class="facts">${r.prix?`<span>${esc(r.prix)} €</span>`:''}${r.cp?`<span>${esc(comName(r.cp))}</span>`:''}${r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'<span>Carte OK</span>':''}${r.amb==='classe'?'<span class="amb">Classe / avec madame</span>':r.amb==='drari'?'<span class="amb">Avec les drari</span>':r.amb==='deux'?'<span class="amb">Classe, madame et drari</span>':''}${r.reco==='oui'?'<span>Recommandé</span>':r.reco==='bof'?'<span>Ça passe</span>':r.reco==='non'?'<span>Pas recommandé</span>':''}</div>
+      ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
+      ${av.length?`<div class="who">Testé par ${av.map(a=>`<b>${esc(a.nom||'?')}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
+      <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button><button type="button" data-e="${esc(r.id)}">Modifier</button></div>
+    </article>`}).join('');
+}
+
+function drawFcats(){$('fcats').innerHTML=CATS.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=CATS.filter(c=>fsel.has(c.id));$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
+
+function openForm(r){
+  editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
+  $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
+  $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
+  $('trs').innerHTML='';const av0=r?avisOf(r):[];if(av0.length)av0.forEach(a=>trow(a.nom,a.note));else trow(myName(),'');$('f_cash').value=r?.cash||'?';$('f_menu').value=r?.menu||'';
+  $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';
+  $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
+}
+
+async function save(e){
+  e.preventDefault();
+  if(!db){$('err').textContent='Connecte-toi à Claude pour enregistrer.';return}
+  const nom=$('f_nom').value.trim(),adr=$('f_adr').value.trim(),cp=$('f_cp').value.trim(),am=$('f_amb').value,cpok=/^\d{4}$/.test(cp);
+  const miss=[[!nom,'f_nom','le nom'],[!adr,'f_adr','l’adresse'],[!cpok,'f_cp','le code postal (4 chiffres)'],[!am,'f_amb','l’ambiance'],[!fsel.size,'fcats','le type de graille']];
+  miss.forEach(m=>$(m[1]).classList.toggle('bad',m[0]));
+  const xs=[...$('extra').querySelectorAll('.xr')].map(d=>({d,a:d.querySelector('.xa'),k:d.querySelector('.xc')})).filter(x=>x.a.value.trim()||x.k.value.trim());
+  let xbad=false;xs.forEach(x=>{const b1=!x.a.value.trim(),b2=!/^\d{4}$/.test(x.k.value.trim());x.a.classList.toggle('bad',b1);x.k.classList.toggle('bad',b2);if(b1||b2)xbad=true});
+  const ms=miss.filter(m=>m[0]);if(xbad)ms.push([1,'','l’adresse ou le code postal d’une autre adresse']);
+  if(ms.length){$('err').textContent='Il manque : '+ms.map(m=>m[2]).join(', ')+'.';return}
+  const trs=[...$('trs').querySelectorAll('.tr')].map(d=>({n:d.querySelector('.tn'),v:d.querySelector('.tv')})).filter(t=>t.n.value.trim()||t.v.value.trim());
+  let tbad=false;trs.forEach(t=>{const vv=t.v.value.trim(),b=vv&&parseFloat(vv.replace(",","."))>10||vv&&noteNum(vv)==null||(vv&&!/^\d+([.,]\d)?$/.test(vv));t.v.classList.toggle('bad',!!b);if(b)tbad=true});
+  if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
+  const avis=trs.map(t=>({nom:t.n.value.trim(),note:noteNum(t.v.value.trim())}));if(avis[0]?.nom)setMyName(avis[0].nom);
+  const old=rows.find(x=>x.id===editing);
+  const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,cats:[...fsel],ts:old?.ts||Date.now()};
+  const id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  $('save').disabled=true;
+  try{await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
+  catch(err){$('err').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
+  finally{$('save').disabled=false}
+}
+
+function openGo(r,k){
+  const list=allAdr(r);k=k||0;const cur=list[k]||{adresse:'',cp:r.cp};
+  const dest=[r.nom,cur.adresse||comName(cur.cp),cur.adresse?'':'Bruxelles'].filter(Boolean).join(', '),a=encodeURIComponent(cur.adresse||dest),q=encodeURIComponent(dest);
+  const apps=[
+    ['Google Maps','#1a73e8','G','https://www.google.com/maps/dir/?api=1&destination='+q],
+    ['Waze','#33ccff','W','https://waze.com/ul?q='+a+'&navigate=yes'],
+    ['Plans (iPhone)','#111','P','https://maps.apple.com/?daddr='+a],
+    ['Citymapper (transports)','#2fb34a','C','https://citymapper.com/directions?endaddress='+a+'&endname='+encodeURIComponent(r.nom)],
+    ['Uber','#000','U','https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]='+a]
+  ];
+  $('goname').textContent='Aller chez '+r.nom;$('goadr').textContent=list.length>1?'Choisis l’adresse :':(cur.adresse||comName(cur.cp)||'');
+  $('gopick').innerHTML=list.length>1?list.map((x,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===k}">${esc(x.adresse||comName(x.cp))}</button>`).join(''):'';
+  $('gopick').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openGo(r,+b.dataset.k)};
+  $('apps').innerHTML=apps.map(x=>`<a href="${x[3]}" target="_blank" rel="noopener"><i style="background:${x[1]}">${x[2]}</i>${x[0]}</a>`).join('')+`<button type="button" id="copy"><i style="background:#555"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 5H6a2 2 0 0 0-2 2v9" fill="none" stroke="#fff" stroke-width="2"/></svg></i>Copier l’adresse</button>`;
+  $('copy').onclick=async()=>{const t=cur.adresse||dest;try{await navigator.clipboard.writeText(t);toast('Adresse copiée')}catch(e){toast(t)}};
+  if(!$('go').open)$('go').showModal();
+}
+let rateId=null;
+const rv=v=>String(v).replace('.',',');
+$('r_qk').innerHTML=[5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
+$('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').value=b.dataset.v;$('r_val').textContent=rv(b.dataset.v)}};
+$('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
+function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&a.nom.toLowerCase()===me.toLowerCase());
+  $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
+  $('r_nom').value=me;const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
+$('rcancel').onclick=()=>$('rate').close();
+$('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
+$('rsave').onclick=async()=>{
+  const nm=$('r_nom').value.trim();if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
+  if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
+  const r=rows.find(x=>x.id===rateId);if(!r)return;
+  const av=avisOf(r).map(a=>({nom:a.nom,note:noteNum(a.note)}));const i=av.findIndex(a=>a.nom.toLowerCase()===nm.toLowerCase());const val=parseFloat($('r_rng').value);
+  if(i>=0)av[i].note=val;else av.push({nom:nm,note:val});
+  setMyName(nm);$('rsave').disabled=true;
+  try{const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
+  catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
+  finally{$('rsave').disabled=false}
+};
+const LINK='https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3';
+function osTab(o){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===o));$('ios').hidden=o!=='ios';$('and').hidden=o!=='and'}
+function openInstall(){osTab(/android/i.test(navigator.userAgent)?'and':'ios');$('install').showModal()}
+$('inst').addEventListener('click',openInstall);
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b)osTab(b.dataset.os)});
+$('iok').addEventListener('click',()=>$('install').close());
+$('clink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(LINK);toast('Lien copié')}catch(e){toast(LINK)}});
+const seen=()=>{try{localStorage.setItem('hfaraa-hello','1')}catch(e){}};
+$('hok').addEventListener('click',()=>{seen();$('hello').close()});
+$('hinst').addEventListener('click',()=>{seen();$('hello').close();openInstall()});
+$('hello').addEventListener('close',seen);
+try{if(!localStorage.getItem('hfaraa-hello'))$('hello').showModal()}catch(e){$('hello').showModal()}
+for(const d of ['install','hello'])$(d).addEventListener('click',e=>{if(e.target.id===d)$(d).close()});
+$('goclose').addEventListener('click',()=>$('go').close());
+$('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
+{const c=$('cats'),w=$('catw');
+  const edge=()=>{w.classList.toggle('cl',c.scrollLeft>4);w.classList.toggle('cr',c.scrollLeft+c.clientWidth<c.scrollWidth-4)};
+  c.addEventListener('scroll',edge,{passive:true});new ResizeObserver(edge).observe(c);new MutationObserver(edge).observe(c,{childList:true});
+  $('cprev').onclick=()=>c.scrollBy({left:-c.clientWidth*.7,behavior:'smooth'});$('cnext').onclick=()=>c.scrollBy({left:c.clientWidth*.7,behavior:'smooth'});
+  c.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&c.scrollWidth>c.clientWidth){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+  let sx=0,sl=0,down=false,moved=false;
+  c.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=false;sx=e.clientX;sl=c.scrollLeft});
+  addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(Math.abs(dx)>5){moved=true;c.classList.add('drag')}if(moved)c.scrollLeft=sl-dx});
+  addEventListener('pointerup',()=>{if(!down)return;down=false;setTimeout(()=>c.classList.remove('drag'),0)});
+  c.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
+}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
+['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
+$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';drawCats();draw()}if(e.target.id==='add2')openForm()});
+$('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
+$('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
+$('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
+$('fcats').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const c=b.dataset.fc;fsel.has(c)?fsel.delete(c):fsel.add(c);drawFcats();if(fsel.size)$('fcats').classList.remove('bad')});
+$('add').addEventListener('click',()=>openForm());
+$('fab').addEventListener('click',()=>openForm());
+$('addtr').addEventListener('click',()=>trow('','').querySelector('.tn').focus());
+$('addadr').addEventListener('click',()=>xrow('').querySelector('.xa').focus());
+$('ftog').addEventListener('click',()=>{const o=$('sels').classList.toggle('open');$('ftog').setAttribute('aria-expanded',o)});
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('f').addEventListener('submit',save);
+$('del').addEventListener('click',async()=>{
+  if($('del').dataset.sure!=='1'){$('del').dataset.sure='1';$('del').textContent='Sûr ? Re-clique';setTimeout(()=>{$('del').dataset.sure='';$('del').textContent='Supprimer'},3000);return}
+  try{await db.doc('restos/'+editing).delete();$('dlg').close();toast('Supprimé')}catch(err){$('err').textContent='Suppression refusée.'}
+  $('del').dataset.sure='';$('del').textContent='Supprimer';
+});
+
+addEventListener('claude:export',e=>e.detail.setRows('#list',rows.map(r=>({Nom:r.nom,Types:(r.cats||[]).map(c=>CM[c]?.n).join(', '),'Main event':CM[r.main]?.n||'',Adresse:allAdr(r).map(x=>x.adresse).join(' | '),Commune:comName(r.cp),Prix:r.prix,Note:avgOf(r),'Testé par':avisOf(r).map(a=>a.nom+(a.note!=null?' ('+a.note+')':'')).join(', '),Cash:r.cash,Menu:r.menu,Avis:r.commentaire,Ambiance:r.amb,Recommandé:r.reco}))));
+
+// Hors de Claude (ex. GitHub Pages ou fichier ouvert en local) : petite base de remplacement
+// qui imite l'API db de Claude (collection().onSnapshot, doc().set/update/delete) avec localStorage.
+function localDb(){
+  const KEY='hfaraa-local-restos',subs=[];
+  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
+  const write=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}emit()};
+  const snap=()=>{const o=read();return{docs:Object.keys(o).map(id=>({id,data:()=>o[id]}))}};
+  const emit=()=>subs.forEach(f=>f(snap()));
+  return{
+    collection:()=>({onSnapshot:(f)=>{subs.push(f);setTimeout(()=>f(snap()),0);return()=>{}}}),
+    doc:(path)=>{const id=path.split('/').pop();return{
+      set:async d=>{const o=read();o[id]=d;write(o)},
+      update:async d=>{const o=read();if(!o[id])throw new Error('absent');o[id]={...o[id],...d};write(o)},
+      delete:async()=>{const o=read();delete o[id];write(o)}
+    }}
+  };
+}
+const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses mettent du temps à charger… vérifie ta connexion.'},10000);
+(async()=>{
+  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db&&!window.claude){db=localDb();toast('Mode local : les adresses restent sur cet appareil')}
+  if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
+  db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw()},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
+})();
+})();
