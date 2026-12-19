@@ -22,7 +22,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
 - Cartes courtes : nom, note, tous les types (main event en premier, avec ★), drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Si l'utilisateur a déjà noté : contour vert, pastille « Déjà noté » et bouton « Ta note : X · changer ». Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`, et en tête les applis de livraison du resto (`#godel`).
-- Filtre paiement : `pay` ('' | 'carte' | 'cash'), boutons `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.
+- Filtre paiement : `pay` ('' | 'carte'), un seul bouton « Carte acceptée » dans `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.
 - Filtre livraison : `lfs` ('' | 'oui' | 'non'), boutons Oui / Non dans `#livf`. « Oui » = au moins une appli de livraison renseignée.
 - Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`).
 - Choix de la base au démarrage : d'abord `window.claude.use('db')` (dans l'artifact Claude), sinon `firebaseDb(url)` si `config.js` donne `firebaseUrl`, sinon `localDb()`.
