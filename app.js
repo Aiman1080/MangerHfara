@@ -68,16 +68,15 @@ function draw(){
   $('fcount').textContent=([cp,am].filter(Boolean).length+(lfs.size?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${mine?' · Mes notes':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
-    const n=avgOf(r),av=avisOf(r),nc=nCount(r);
-    return `<article class="r">
-      <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc(r.adresse||comName(r.cp)||'Adresse à compléter')}</div>${allAdr(r).length>1?`<div class="more">+ ${allAdr(r).length-1} autre${allAdr(r).length>2?'s':''} adresse${allAdr(r).length>2?'s':''}</div>`:''}</div>
+    const n=avgOf(r),av=avisOf(r),nc=nCount(r),mc=r.main&&CM[r.main]?r.main:(r.cats||[]).find(c=>CM[c]),rest=(r.cats||[]).filter(c=>CM[c]&&c!==mc).length;
+    const tx=av.filter(a=>a.txt),one=tx.find(a=>same(a.nom,myName()))||tx[tx.length-1];
+    return `<article class="r" data-det="${esc(r.id)}">
+      <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
-      <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')||'<span class="tag" style="background:#999">À classer</span>'}</div>
-      ${livOf(r).length?`<div class="liv"><span>Livraison :</span>${livOf(r).map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener" style="background:${p.c};color:${p.t}">${p.n}</a>`).join('')}</div>`:''}
-      <div class="facts">${r.prix?`<span>${esc(r.prix)} €</span>`:''}${r.cp?`<span>${esc(comName(r.cp))}</span>`:''}${(r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'<span>Sur place OK</span>':'')+(r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'<span>Carte OK</span>':'')}${r.amb==='classe'?'<span class="amb">Classe / avec madame</span>':r.amb==='drari'?'<span class="amb">Avec les drari</span>':r.amb==='deux'?'<span class="amb">Classe, madame et drari</span>':''}${r.reco==='oui'?'<span>Recommandé</span>':r.reco==='bof'?'<span>Ça passe</span>':r.reco==='non'?'<span>Pas recommandé</span>':''}</div>
-      ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
-      ${(()=>{const tx=av.filter(a=>a.txt);if(!tx.length)return '';return `<div class="avs">${tx.slice(0,2).map(a=>`<button type="button" class="avq" data-avis="${esc(r.id)}"><span class="avt">${esc(a.txt)}</span><cite>— ${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></button>`).join('')}${tx.length>2||av.length>tx.length&&tx.length?`<button type="button" class="avmore" data-avis="${esc(r.id)}">Voir tous les avis (${av.length})</button>`:''}</div>`})()}${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
-      <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button><button type="button" data-e="${esc(r.id)}">Modifier</button></div>
+      <div class="tags">${mc?`<span class="tag${mc===r.main?' main':''}" style="background:${CM[mc].c}">${mc===r.main?'★ ':''}${esc(CM[mc].n)}</span>`:'<span class="tag" style="background:#999">À classer</span>'}${rest?`<span class="tplus">+${rest}</span>`:''}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}</div>
+      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}</cite></div>`:''}
+      <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1||tx.length>1?'Voir les '+av.length+' avis et tout le détail':'Voir le détail'}</button>
+      <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button></div>
     </article>`}).join('');
 }
 
@@ -132,6 +131,26 @@ function openGo(r,k){
   $('copy').onclick=async()=>{const t=cur.adresse||dest;try{await navigator.clipboard.writeText(t);toast('Adresse copiée')}catch(e){toast(t)}};
   if(!$('go').open)$('go').showModal();
 }
+let detId=null;
+function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
+  $('dtitle').textContent=r.nom;
+  const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
+  $('dbody').innerHTML=`
+    <div class="dnote">${g!=null?`<b>${esc(String(g).replace('.',','))}</b><span>/10 · ${nCount(r)} avis</span>`:'<span>Pas encore noté</span>'}</div>
+    <div class="dsec">${ad.map(x=>`<div class="dadr">${esc(x.adresse||comName(x.cp))}</div>`).join('')||'<div class="dadr">Adresse à compléter</div>'}</div>
+    <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')}</div>
+    ${facts?`<div class="facts">${facts}</div>`:''}
+    ${livOf(r).length?`<div class="liv"><span>Livraison :</span>${livOf(r).map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener" style="background:${p.c};color:${p.t}">${p.n}</a>`).join('')}</div>`:''}
+    ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
+    ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
+    <div class="gol">Les avis</div>
+    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>`;
+  $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
+$('dclose').onclick=()=>$('det').close();
+$('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
+$('dedit').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openForm(r)};
+$('drate').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openRate(r)};
+$('dgo').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openGo(r)};
 function openAvis(r){if(!r)return;const av=avisOf(r),g=avgOf(r),me=myName();
   $('avtitle').textContent='Avis sur '+r.nom;$('avinfo').textContent=g!=null?`Note générale : ${String(g).replace('.',',')}/10 · ${nCount(r)} avis`:'Pas encore de note.';
   const sorted=[...av].sort((a,b)=>(!!b.txt)-(!!a.txt));
@@ -214,7 +233,7 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
 ['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
-$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs.clear();drawLivf();drawCats();draw()}if(e.target.id==='add2')openForm()});
+$('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs.clear();drawLivf();drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
@@ -290,6 +309,6 @@ const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses 
   if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
   db.collection('cats').onSnapshot(s=>{custom=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,n:String(x.n||'').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#57534e'}}).filter(c=>c.n&&!CATS.some(b=>b.id===c.id)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));rebuild();drawCats();draw();if($('dlg').open)drawFcats()},()=>{});
   db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u&&u.nom);drawUsers()},()=>{});
-  db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers()},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
+  db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers();if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
 })();
 })();
