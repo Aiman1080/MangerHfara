@@ -6,10 +6,10 @@ Pensée à 90 % pour le téléphone.
 
 ## Fonctionnalités
 
-- **Filtres en un tap** par type de graille : burger, pizza, kapsalon, tacos, hot-dog, sandwich, snack / pita, grillades, poulet, pâtes, dessert, autre. Les types avec le plus d'adresses sont rangés à gauche. La barre se fait glisser au doigt, à la molette, en cliquer-glisser ou avec les flèches.
+- **Filtres en un tap** par type de graille : burger, pizza, kapsalon, tacos, hot-dog, sandwich, snack / pita, grillades, poulet, pâtes, dessert, autre. En cochant « Autre », on peut **créer son propre type** (tajine, sushi…), qui devient dispo pour toute la bande. Les types avec le plus d'adresses sont rangés à gauche. La barre se fait glisser au doigt, à la molette, en cliquer-glisser ou avec les flèches.
 - **Recherche** par nom, plat, rue, commune ou testeur.
 - **Filtres** par commune et par ambiance (« Classe / avec madame » ou « Avec les drari »), et **tri** par note, prix, nom ou date d'ajout.
-- **Main event** : la spécialité du resto est mise en avant sur la carte et remonte en premier quand on filtre ce type.
+- **Main event** : la spécialité du resto est mise en avant sur la carte. À note égale, elle passe devant quand on filtre ce type.
 - **Plusieurs adresses** par resto, chacune avec son code postal.
 - **Comptes sans mot de passe** : à la première visite, on donne juste son blaze (prénom). Les notes sont liées à ce nom, et sur un autre téléphone il suffit de remettre le même blaze pour les retrouver. Le rond en haut à droite ouvre le compte (voir mes notes, changer de compte), et le filtre « Mes notes » montre ce qu'on a noté.
 - **Notes de tout le monde** : chacun donne sa note avec « Noter », et la note générale est la moyenne. Si on note deux fois, la note est remplacée.
@@ -44,7 +44,7 @@ Pensée à 90 % pour le téléphone.
 4. Dans l'onglet **Données**, copie l'adresse affichée en haut (`https://….firebasedatabase.app`) et colle-la dans `config.js` → `firebaseUrl`.
 5. Pour reprendre des adresses existantes : onglet **Données**, menu **⋮**, puis **Importer un fichier JSON**.
 
-Les règles laissent tout le monde lire et écrire dans `restos` et `users`, mais rien d'autre, et imposent le nom, l'adresse, le code postal et les types. Il n'y a pas de comptes, donc n'importe qui avec le lien peut modifier : partage-le seulement avec la bande.
+Les règles laissent tout le monde lire et écrire dans `restos`, `users` et `cats`, mais rien d'autre, et imposent le nom, l'adresse, le code postal et les types. Il n'y a pas de comptes, donc n'importe qui avec le lien peut modifier : partage-le seulement avec la bande.
 
 ## Lancer en local
 

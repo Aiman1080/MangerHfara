@@ -15,6 +15,7 @@ Contexte : appli web de bonnes adresses de snacks à Bruxelles pour une bande de
 Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat` (le type filtré), `db`, `editing`, `fsel` (types cochés dans le formulaire) et `fmain` (le main event).
 
 - `CATS` : la liste des types (`id`, `n` pour le libellé, `c` pour la couleur). Pour ajouter ou retirer un type, on modifie ce tableau. Si un type est retiré, il faut aussi le retirer des documents qui l'utilisent.
+- Types ajoutés par la bande : collection `cats` (`{n, c, par, ts}`, id `c-<slug>`). `rebuild()` fusionne `CATS` + `custom` dans `ALL`/`CM`, en gardant « Autre » à la fin. Quand on coche « Autre », le champ `#newcat` permet d'en créer un (`addCat()`). La couleur est validée (`#rrggbb`) avant d'aller dans un `style`.
 - `COMMUNES` : correspondance code postal → nom de commune.
 - `drawCats()` dessine la barre des types, triée par nombre d'adresses, et la liste des communes. `draw()` filtre, trie et dessine les cartes.
 - `openForm(r)` ouvre le formulaire et `save(e)` le valide puis l'enregistre avec `db.doc('restos/'+id).set(d)`.
@@ -55,7 +56,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 ## Firebase (version GitHub Pages)
 
-- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*` et `users/*` seulement, avec une validation minimale. Il n'y a pas d'authentification.
+- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*` et `cats/*` seulement, avec une validation minimale. Il n'y a pas d'authentification.
 - Ne jamais mettre de données (prénoms, avis) dans le dépôt : elles vont dans Firebase.
 
 ## Base de données dans Claude

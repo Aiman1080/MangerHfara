@@ -208,3 +208,7 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
   #me,#mode,#inst{width:42px!important;height:42px;min-height:42px!important}
 }
 @media (max-width:360px){#inst{display:none!important}}
+
+/* Nouveau type proposé par la bande */
+.nc{display:flex;gap:6px}.nc input{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px;color:inherit}
+#nc_add{flex:none;border:0;border-radius:12px;background:var(--acc);color:var(--on);font-weight:700;padding:0 16px;min-height:46px}

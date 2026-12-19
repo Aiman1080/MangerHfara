@@ -14,7 +14,11 @@ const CATS=[
   {id:'dessert',n:'Dessert',c:'#db2777'},
   {id:'autre',n:'Autre',c:'#57534e'}
 ];
-const CM={};CATS.forEach(c=>CM[c.id]=c);
+const CM={};let custom=[],ALL=[];
+// Types ajoutés par la bande (collection « cats »), affichés avant « Autre »
+const PAL=['#0f766e','#7c3aed','#be185d','#1d4ed8','#b45309','#15803d','#9f1239','#4338ca','#0e7490','#a21caf'];
+function rebuild(){ALL=[...CATS.filter(c=>c.id!=='autre'),...custom,CATS.find(c=>c.id==='autre')];Object.keys(CM).forEach(k=>delete CM[k]);ALL.forEach(c=>CM[c.id]=c)}
+rebuild();
 const COMMUNES={'1000':'Bruxelles-Ville','1020':'Laeken','1030':'Schaerbeek','1040':'Etterbeek','1050':'Ixelles','1060':'Saint-Gilles','1070':'Anderlecht','1080':'Molenbeek','1081':'Koekelberg','1082':'Berchem-Ste-Agathe','1083':'Ganshoren','1090':'Jette','1120':'Neder-Over-Heembeek','1130':'Haren','1140':'Evere','1150':'Woluwe-St-Pierre','1160':'Auderghem','1170':'Watermael-Boitsfort','1180':'Uccle','1190':'Forest','1200':'Woluwe-St-Lambert','1210':'Saint-Josse','1800':'Vilvorde'};
 const $=i=>document.getElementById(i);
 function isNight(){const m=document.documentElement.dataset.mode;if(m)return m==='dark';const t=document.documentElement.dataset.theme;if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
@@ -45,7 +49,7 @@ const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me)
 function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>d.remove();$('trs').append(d);return d}
 function drawCats(){
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
-  const mineN=rows.filter(isMine).length;const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(myName()?[{id:'__mine',n:'Mes notes',c:'var(--acc)'}]:[]).concat(CATS.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
+  const mineN=rows.filter(isMine).length;const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(myName()?[{id:'__mine',n:'Mes notes',c:'var(--acc)'}]:[]).concat(ALL.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
   $('cats').innerHTML=list.map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${c.id?`<span class="dot" style="background:${c.c}"></span>`:''}${esc(c.n)} <b>${c.id==='__mine'?mineN:c.id?(cnt[c.id]||0):rows.length}</b></button>`).join('');
   const sel=$('com'),cur=sel.value,cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();
   sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('');
@@ -55,7 +59,7 @@ function drawCats(){
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
   let l=rows.filter(r=>(!cat||(cat==='__mine'?isMine(r):(r.cats||[]).includes(cat)))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
-  l.sort((a,b)=>(cat?(b.main===cat)-(a.main===cat):0)||(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1)));
+  l.sort((a,b)=>(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=[cp,am].filter(Boolean).length||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+(cat==='__mine'?'Mes notes':CM[cat].n):''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
@@ -71,7 +75,7 @@ function draw(){
     </article>`}).join('');
 }
 
-function drawFcats(){$('fcats').innerHTML=CATS.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=CATS.filter(c=>fsel.has(c.id));$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
+function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=ALL.filter(c=>fsel.has(c.id)&&c.id!=='autre');$('newcat').hidden=!fsel.has('autre');$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
 
 function openForm(r){
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
@@ -199,6 +203,15 @@ $('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
+async function addCat(){
+  const n=$('nc_in').value.trim().replace(/\s+/g,' ').slice(0,24);if(!n){$('nc_in').focus();return}
+  const ex=ALL.find(c=>same(c.n,n));if(ex){fsel.add(ex.id);fsel.delete('autre');$('nc_in').value='';drawFcats();return}
+  const id='c-'+slug(n),col=PAL[[...id].reduce((h,ch)=>h+ch.charCodeAt(0),0)%PAL.length],d={n,c:col,par:myName()||'',ts:Date.now()};
+  custom.push({id,...d});rebuild();fsel.add(id);fsel.delete('autre');$('nc_in').value='';drawFcats();drawCats();
+  try{if(db)await db.doc('cats/'+id).set(d);toast('Nouveau type « '+n+' » ajouté pour tout le monde')}catch(e){toast('Le type n’a pas pu être enregistré')}
+}
+$('nc_add').addEventListener('click',addCat);
+$('nc_in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCat()}});
 $('fcats').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const c=b.dataset.fc;fsel.has(c)?fsel.delete(c):fsel.add(c);drawFcats();if(fsel.size)$('fcats').classList.remove('bad')});
 $('add').addEventListener('click',()=>openForm());
 $('fab').addEventListener('click',()=>openForm());
@@ -256,6 +269,7 @@ const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses 
   const FB=(window.HFARAA_CONFIG||{}).firebaseUrl||'';
   if(!db&&!window.claude){if(FB)db=firebaseDb(FB);else{db=localDb();toast('Mode local : les adresses restent sur cet appareil')}}
   if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
+  db.collection('cats').onSnapshot(s=>{custom=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,n:String(x.n||'').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#57534e'}}).filter(c=>c.n&&!CATS.some(b=>b.id===c.id)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));rebuild();drawCats();draw();if($('dlg').open)drawFcats()},()=>{});
   db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u&&u.nom);drawUsers()},()=>{});
   db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers()},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
 })();
