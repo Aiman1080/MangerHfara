@@ -6,7 +6,7 @@ Contexte : appli web de bonnes adresses de snacks à Bruxelles pour une bande de
 
 - **HTML, CSS et JavaScript simples**, sans framework, sans build et sans dépendance (seulement la police Rubik de Google Fonts).
 - **Mobile d'abord** : environ 90 % des utilisateurs sont sur téléphone. Toute modification se teste à 390 px de large. Les cibles tactiles font au moins 44 px et les champs 16 px (sinon iOS zoome).
-- **Thème jour / nuit** : couleurs en variables CSS avec `light-dark()` dans `:root`. Le bouton pose `data-mode="light|dark"` sur `<html>` (localStorage `hfaraa-mode`). Claude peut aussi poser `data-theme`, qui est respecté.
+- **Thèmes** : Jour, Nuit (vert), Nuit bleue, Nuit violette. Couleurs en variables CSS avec `light-dark()` dans `:root`. `setMode(m)` pose `data-mode="light|dark"` sur `<html>`, plus `data-tint="bleu|violet"` pour les nuits en couleur (qui changent `--bg`, `--card`, `--acc`, `--on`, `--acc2`, `--accd`…). Choix gardé dans localStorage `hfaraa-mode` (`light|dark|bleu|violet`). Le bouton `#mode` passe au thème suivant ; la fenêtre du compte a un choix direct (`#thm`). Claude peut aussi poser `data-theme`, qui est respecté.
 - **Accent** : vert `--acc: #06c167`, avec le texte `--on` (vert très foncé) par-dessus. Il n'y a pas d'emoji comme icônes, les icônes sont en SVG inline.
 - **Sécurité** : toute donnée venant de la base passe par `esc()` avant d'entrer dans du HTML.
 

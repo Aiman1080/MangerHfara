@@ -29,9 +29,14 @@ rebuild();
 const COMMUNES={'1000':'Bruxelles-Ville','1020':'Laeken','1030':'Schaerbeek','1040':'Etterbeek','1050':'Ixelles','1060':'Saint-Gilles','1070':'Anderlecht','1080':'Molenbeek','1081':'Koekelberg','1082':'Berchem-Ste-Agathe','1083':'Ganshoren','1090':'Jette','1120':'Neder-Over-Heembeek','1130':'Haren','1140':'Evere','1150':'Woluwe-St-Pierre','1160':'Auderghem','1170':'Watermael-Boitsfort','1180':'Uccle','1190':'Forest','1200':'Woluwe-St-Lambert','1210':'Saint-Josse','1800':'Vilvorde'};
 const $=i=>document.getElementById(i);
 function isNight(){const m=document.documentElement.dataset.mode;if(m)return m==='dark';const t=document.documentElement.dataset.theme;if(t)return t==='dark';return matchMedia('(prefers-color-scheme: dark)').matches}
-function setMode(m){const r=document.documentElement;if(m)r.dataset.mode=m;r.classList.toggle('night',isNight());$('modet').textContent=isNight()?'Mode jour':'Mode nuit'}
+const THEMES=[['light','Jour','#f4f4f2'],['dark','Nuit','#06c167'],['bleu','Nuit bleue','#4c8dff'],['violet','Nuit violette','#a46dff']];
+function setMode(m){const r=document.documentElement;if(m==='bleu'||m==='violet'){r.dataset.tint=m;m='dark'}else delete r.dataset.tint;if(m)r.dataset.mode=m;const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=r.dataset.tint==='bleu'?'#4c8dff':r.dataset.tint==='violet'?'#a46dff':'#06c167';document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===curTheme()));r.classList.toggle('night',isNight());$('modet').textContent='Thème'}
 try{setMode(localStorage.getItem('hfaraa-mode')||'')}catch(e){setMode('')}
-$('mode').addEventListener('click',()=>{const m=isNight()?'light':'dark';setMode(m);try{localStorage.setItem('hfaraa-mode',m)}catch(e){}});
+function curTheme(){const r=document.documentElement;return r.dataset.tint||(isNight()?'dark':'light')}
+function pickTheme(m){setMode(m);try{localStorage.setItem('hfaraa-mode',m)}catch(e){}}
+$('mode').addEventListener('click',()=>{const i=THEMES.findIndex(t=>t[0]===curTheme()),n=THEMES[(i+1)%THEMES.length];pickTheme(n[0]);toast('Thème : '+n[1])});
+$('thm').innerHTML=THEMES.map(([k,n,c])=>`<button type="button" data-t="${k}" aria-pressed="false"><i style="background:${c}"></i>${n}</button>`).join('');
+$('thm').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)pickTheme(b.dataset.t)});document.querySelectorAll('#thm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===curTheme()));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setMode(''));
 new MutationObserver(()=>setMode('')).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
