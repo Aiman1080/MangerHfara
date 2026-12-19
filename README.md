@@ -16,6 +16,7 @@ Pensée à 90 % pour le téléphone.
 - **Livraison** : chaque resto peut indiquer s'il est dispo sur Uber Eats, Deliveroo ou Takeaway. Les badges sur la carte ouvrent la page du resto sur l'appli, et le filtre « Livraison » accepte plusieurs applis à la fois (ex. Uber Eats + Takeaway). « Y aller » propose aussi de commander sur ces applis.
 - **Paiement** : « Paiement par carte ? » dans le formulaire, et un filtre « Carte acceptée / Cash seulement ».
 - **Sur place ou à emporter** (facultatif) : « Pas sur place » s'affiche en rouge sur la carte, comme « Cash only ».
+- **Réponses aux avis** : dans la fiche d'un resto, on peut répondre à un avis. La cloche en haut montre les réponses à tes avis (et dans les discussions où tu as répondu), avec une pastille rouge. « Activer les notifs » envoie une alerte du téléphone quand HFARAA est ouvert ou en arrière-plan (pas quand l'appli est complètement fermée : il faudrait un serveur pour ça).
 - **« Y aller »** ouvre l'itinéraire dans Google Maps, Waze, Plans (iPhone), Citymapper ou Uber, ou copie l'adresse.
 - **Mode jour / nuit**, retenu sur chaque appareil.
 - **Pop-up d'accueil** à la première visite et **guide d'installation** sur l'écran d'accueil (iPhone et Android).

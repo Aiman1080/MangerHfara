@@ -76,7 +76,7 @@ function draw(){
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}</div><div class="tags">${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}</div>
-      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}</cite></div>`:''}
+      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1||tx.length>1?'Voir les '+av.length+' avis et tout le détail':'Voir le détail'}</button>
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}"${myA?' class="rated"':''}>${myA?'Ta note : '+(myN!=null?esc(String(myN).replace('.',',')):'?')+' · changer':'Noter'}</button></div>
     </article>`}).join('');
@@ -133,7 +133,23 @@ function openGo(r,k){
   $('copy').onclick=async()=>{const t=cur.adresse||dest;try{await navigator.clipboard.writeText(t);toast('Adresse copiée')}catch(e){toast(t)}};
   if(!$('go').open)$('go').showModal();
 }
-let detId=null;
+let detId=null,reps=[],repsInit=false,seenIds=new Set();
+const thread=(rid,to)=>reps.filter(x=>x.r===rid&&same(x.to,to)).sort((a,b)=>a.ts-b.ts);
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'à l’instant':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h':Math.floor(s/86400)+' j'};
+// Notifs : réponses à mes avis, et réponses dans les fils où j'ai répondu
+function myNotifs(){const me=myName();if(!me)return[];return reps.filter(x=>!same(x.par,me)&&(same(x.to,me)||reps.some(y=>y.r===x.r&&same(y.to,x.to)&&same(y.par,me)&&y.ts<x.ts))).sort((a,b)=>b.ts-a.ts)}
+const lastSeen=()=>{try{return +localStorage.getItem('hfaraa-notif-vu')||0}catch(e){return 0}};
+function drawBell(){const n=myNotifs().filter(x=>x.ts>lastSeen()).length;$('bell').hidden=!myName();$('belln').textContent=n>9?'9+':n||'';$('belln').hidden=!n}
+function openNotifs(){const me=myName(),l=myNotifs(),vu=lastSeen();
+  $('nlist').innerHTML=l.map(x=>{const r=rows.find(y=>y.id===x.r);return `<li class="${x.ts>vu?'new':''}"><button type="button" data-nr="${esc(x.r)}"><div><b>${esc(x.par)}</b> a répondu ${same(x.to,me)?'à ton avis':'dans la discussion'} sur <b>${esc(r?r.nom:'un resto')}</b></div><span>« ${esc(x.txt)} »</span><small>${esc(ago(x.ts))}</small></button></li>`}).join('')||'<li class="none">Pas encore de réponse. Quand quelqu’un répond à ton avis, ça arrive ici.</li>';
+  const can='Notification' in window;$('npush').hidden=!can||Notification.permission==='granted';$('nok').hidden=!(can&&Notification.permission==='granted');$('nno').hidden=can;
+  try{localStorage.setItem('hfaraa-notif-vu',Date.now())}catch(e){}drawBell();$('notifs').showModal()}
+async function pushNotif(x){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=rows.find(y=>y.id===x.r),title=x.par+' t’a répondu',body=(r?r.nom+' : ':'')+x.txt;
+  const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification(title,{body,icon:'assets/icon-192.png',tag:x.id,data:{r:x.r}});else new Notification(title,{body,icon:'assets/icon-192.png'})}catch(e){}}
+function onReps(list){reps=list;const mine=myNotifs();if(repsInit){mine.filter(x=>!seenIds.has(x.id)).forEach(pushNotif)}mine.forEach(x=>seenIds.add(x.id));repsInit=true;drawBell();draw();if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}}
+async function sendReply(to,txt){const me=myName();if(!me){$('hello').showModal();return false}txt=txt.trim().slice(0,300);if(!txt||!db)return false;
+  const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{await db.doc('reps/'+id).set({r:detId,to,par:me,txt,ts:Date.now()});return true}catch(e){toast('Réponse pas envoyée, réessaie');return false}}
+
 function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
   $('dtitle').textContent=r.nom;
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
@@ -146,10 +162,13 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
-    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>`;
+    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:''}${thread(r.id,a.nom).map(x=>`<div class="rep"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.txt||thread(r.id,a.nom).length?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>`;
   {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
 $('dclose').onclick=()=>$('det').close();
+$('dbody').addEventListener('click',async e=>{const b=e.target.closest('[data-rto]');if(b){const f=[...$('dbody').querySelectorAll('[data-rf]')].find(x=>x.dataset.rf===b.dataset.rto);if(f){f.hidden=!f.hidden;if(!f.hidden)f.querySelector('textarea').focus()}return}
+  const s=e.target.closest('[data-rsend]');if(s){const f=s.closest('.rform'),t=f.querySelector('textarea');s.disabled=true;if(await sendReply(s.dataset.rsend,t.value)){t.value='';toast('Réponse envoyée')}s.disabled=false;return}
+  const d=e.target.closest('[data-rdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sûr ?';setTimeout(()=>{d.dataset.sure='';d.textContent='×'},3000);return}try{await db.doc('reps/'+d.dataset.rdel).delete()}catch(err){toast('Suppression impossible')}}});
 $('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
 $('dedit').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openForm(r)};
 $('drate').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openRate(r)};
@@ -217,8 +236,15 @@ function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello
   const n=rows.filter(isMine).length;$('a_title').textContent='Salut '+me;$('a_info').textContent=n?`Tu as noté ${n} adresse${n>1?'s':''}. Sur un autre téléphone, mets le même blaze pour retrouver tes notes.`:'Tu n’as encore rien noté. Touche « Noter » sur une adresse.';
   $('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
 $('me').addEventListener('click',openAcct);
+$('bell').addEventListener('click',openNotifs);
+$('nclose').onclick=()=>$('notifs').close();
+$('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').close();return}const b=e.target.closest('[data-nr]');if(b){$('notifs').close();openDet(rows.find(r=>r.id===b.dataset.nr))}});
+$('npush').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){toast('Notifs activées sur ce téléphone');$('npush').hidden=true;$('nok').hidden=false}else toast('Notifs refusées : tu peux les réactiver dans les réglages du navigateur')}catch(e){}};
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.r)openDet(rows.find(r=>r.id===e.data.r))})}
+const pr=new URLSearchParams(location.search).get('r');
 $('minebtn').addEventListener('click',()=>{mine=!mine;drawCats();draw()});
 $('a_close').addEventListener('click',()=>$('acct').close());
+$('a_inst').addEventListener('click',()=>{$('acct').close();openInstall()});
 $('a_mine').addEventListener('click',()=>{mine=true;$('acct').close();drawCats();draw();scrollTo({top:0,behavior:'smooth'})});
 $('a_ok').addEventListener('click',async()=>{const n=$('a_nom').value.trim();if(!n){$('a_err').textContent='Écris ou choisis un blaze.';return}await login(n);$('acct').close();toast('Tu es maintenant '+myName())});
 drawMe();
@@ -315,7 +341,8 @@ const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses 
   if(!db&&!window.claude){if(FB)db=firebaseDb(FB);else{db=localDb();toast('Mode local : les adresses restent sur cet appareil')}}
   if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
   db.collection('cats').onSnapshot(s=>{custom=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,n:String(x.n||'').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#57534e'}}).filter(c=>c.n&&!CATS.some(b=>b.id===c.id)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));rebuild();drawCats();draw();if($('dlg').open)drawFcats()},()=>{});
+  db.collection('reps').onSnapshot(s=>onReps(s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x&&x.r&&x.to&&x.par&&x.txt).map(x=>({...x,txt:String(x.txt).slice(0,300),ts:+x.ts||0}))),()=>{});
   db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u&&u.nom);drawUsers()},()=>{});
-  db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers();if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
+  db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers();drawBell();if(pr&&!openDet.done){const r=rows.find(x=>x.id===pr);if(r){openDet.done=1;openDet(r)}}if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
 })();
 })();

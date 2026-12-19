@@ -28,6 +28,7 @@
       <p>Les adresses testées par les drari. Choisis ce que tu veux manger, on te dit où aller.</p>
     </div>
     <div class="hb">
+      <button id="bell" type="button" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="belln" hidden></b></button>
       <button id="me" type="button" aria-label="Mon compte"><span id="mei">?</span></button>
       <button id="mode" type="button" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="currentColor"/></svg><span id="modet" class="lb">Mode nuit</span></button>
       <button id="inst" type="button" aria-label="Installer l’appli"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lb">Installer l’appli</span></button>
@@ -147,7 +148,7 @@
 <dialog id="acct" class="pop"><div class="pin">
   <h3 id="a_title">Ton compte</h3>
   <p id="a_info"></p>
-  <div class="pb"><button type="button" class="main" id="a_mine">Voir mes notes</button></div>
+  <div class="pb"><button type="button" class="main" id="a_mine">Voir mes notes</button><button type="button" id="a_inst">Installer l’appli</button></div>
   <label class="acc">Changer de compte<input id="a_nom" type="text" maxlength="30" placeholder="Un autre prénom"></label>
   <div class="ulist" id="a_users"></div>
   <p class="err" id="a_err"></p>
@@ -170,6 +171,13 @@
     <li><span><b>Touche « Ajouter à l’écran d’accueil »</b><small>Ou « Installer l’appli », puis « Ajouter »</small></span></li>
   </ol>
   <div class="pb"><button type="button" id="clink">Copier le lien</button><button type="button" class="main" id="iok">Compris</button></div>
+</div></dialog>
+<dialog id="notifs" class="pop"><div class="pin">
+  <h3>Notifications</h3>
+  <ul id="nlist"></ul>
+  <p class="okbox" id="nok" hidden>Notifs activées : tu reçois une alerte quand quelqu’un te répond, tant que HFARAA est ouvert ou en arrière-plan.</p>
+  <p class="none" id="nno" hidden>Ton navigateur ne gère pas les notifs. Installe HFARAA sur l’écran d’accueil pour les avoir.</p>
+  <div class="pb"><button type="button" id="nclose">Fermer</button><button type="button" class="main" id="npush">Activer les notifs</button></div>
 </div></dialog>
 <dialog id="det" class="pop"><div class="pin">
   <div class="dhead"><h3 id="dtitle">Resto</h3><button type="button" id="dclose" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>

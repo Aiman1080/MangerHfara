@@ -51,6 +51,12 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 
 Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`. `avisOf(r)` les convertit à l'affichage, et le prochain enregistrement par le formulaire les remplace par `avis`.
 
+## Réponses et notifications
+
+- Collection `reps/<id>` : `{ r: idResto, to: auteurDeLAvis, par: auteurDeLaReponse, txt (≤300), ts }`. `thread(r, to)` donne le fil d'un avis. Un auteur peut supprimer sa réponse (`data-rdel`).
+- `myNotifs()` = réponses à mes avis + réponses arrivées après la mienne dans un fil où j'ai répondu. Non lues = `ts > localStorage hfaraa-notif-vu`. Cloche `#bell` + fenêtre `#notifs`.
+- Notifs système : `Notification.requestPermission()` puis `registration.showNotification` (service worker `sw.js`, sans cache) quand une nouvelle réponse arrive par le flux en direct. Pas de vraie push quand l'appli est fermée (il faudrait FCM + un serveur). `?r=<id>` ouvre la fiche d'un resto (clic sur une notif).
+
 ## Comptes (prénom seulement)
 
 - Il n'y a pas de mot de passe. Le « compte » est le blaze stocké dans `localStorage` (`hfaraa-nom`), enregistré aussi dans la collection `users/<slug>` (`{nom, depuis, vu}`) pour proposer les prénoms existants.
@@ -60,7 +66,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 ## Firebase (version GitHub Pages)
 
-- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*` et `cats/*` seulement, avec une validation minimale. Il n'y a pas d'authentification.
+- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*`, `cats/*` et `reps/*` seulement, avec une validation minimale. Il n'y a pas d'authentification.
 - Ne jamais mettre de données (prénoms, avis) dans le dépôt : elles vont dans Firebase.
 
 ## Base de données dans Claude
