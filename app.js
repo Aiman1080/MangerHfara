@@ -149,6 +149,7 @@ function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&a.
   $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
+$('r_txt').addEventListener('focus',()=>setTimeout(()=>$('rsave').scrollIntoView({block:'nearest'}),350));
 $('rsave').onclick=async()=>{
   const nm=(myName()||$('r_nom').value).trim();if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}

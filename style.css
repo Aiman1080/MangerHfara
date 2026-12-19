@@ -251,3 +251,13 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 #delapps a{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;min-height:52px;font-weight:700;text-decoration:none;color:inherit;background:var(--chip)}
 #delapps i{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px}
 .gol{font-size:13px;font-weight:700;color:var(--mute);margin-top:4px}
+
+/* Boutons des fenêtres toujours visibles en bas (bug : « Enregistrer ma note » caché sur petit écran / avec le clavier) */
+.pop .pin>.pb:last-child{position:sticky;bottom:0;z-index:2;background:var(--card);margin:0 -22px -22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+@media (max-width:700px){
+  #rate .big{font-size:44px}
+  #rate .pin{gap:10px}
+  .qk{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}.qk::-webkit-scrollbar{display:none}
+  .qk button{flex:none}
+  #r_txt{min-height:0}
+}
