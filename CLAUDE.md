@@ -22,6 +22,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
 - Cartes courtes : nom, note, tous les types (main event en premier, avec ★), drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Si l’utilisateur a déjà noté : seulement le bouton « ✓ Ta note X » (pas de contour ni de pastille). Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`, et en tête les applis de livraison du resto (`#godel`).
+- Filtres sur téléphone : `#sels` devient une fenêtre qui monte du bas (`openF(true/false)`, fond `#fback`, boutons `#fclear` « Tout effacer » et `#fapply` « Voir les N adresses »). Sur ordinateur, `#sels` reste une barre (`display:contents`).
 - Filtre paiement : `pay` ('' | 'carte'), un seul bouton « Carte acceptée » dans `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.
 - Filtre livraison : `lfs` ('' | 'oui' | 'non'), boutons Oui / Non dans `#livf`. « Oui » = au moins une appli de livraison renseignée.
 - Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`).
@@ -58,7 +59,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 - `hOf(r)` lit `horaires` (sinon null = inconnu), `openNow(r)` dit ouvert / fermé / inconnu (gère les plages qui passent minuit). Pastille « Ouvert » / « Fermé » sur la carte, liste des horaires dans la fiche, filtre `openf` (bouton dans `#openf`). La page se redessine chaque minute.
 - Tri « Plus proche de moi » (`sort=near`) : demande la position du téléphone (`here`), `distOf(r)` = distance à l'adresse la plus proche (principale ou `autres`), affichée sur la carte.
 - `save()` calcule `geo` avec Nominatim (OpenStreetMap) quand l'adresse est nouvelle ou a changé ; si ça échoue, pas de `geo`.
-- Les horaires et positions de départ viennent des pages Uber Eats / Takeaway (horaires de livraison) et de Nominatim.
+- Les horaires de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
 - Tout le monde peut modifier une fiche, mais seul le compte Aiman (`isAdmin()`) peut changer ou retirer les notes des autres dans « Qui a testé ? ». Pour les autres, ces lignes sont verrouillées (`trow(nm, nt, lock)`), et `save()` remet les notes des autres telles qu'elles étaient. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
 ## Réponses et notifications

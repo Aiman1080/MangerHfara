@@ -45,8 +45,11 @@
   </div>
   <div id="tools">
     <div id="qrow"><input id="q" type="search" enterkeyhint="search" placeholder="Chercher un resto, un plat, une rue…" aria-label="Recherche"><button id="ftog" type="button" aria-expanded="false" aria-controls="sels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Filtres<b id="fcount"></b></button></div>
-    <div id="sels">
+    <div id="sels" role="dialog" aria-label="Filtres">
+    <div class="fhead"><b>Filtres</b><button type="button" id="fclose" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    <span class="fl">Commune</span>
     <select id="com" aria-label="Commune"><option value="">Toutes les communes</option></select>
+    <span class="fl">Trier par</span>
     <select id="sort" aria-label="Trier">
       <option value="note">Mieux notés</option>
       <option value="near">Plus proche de moi</option>
@@ -57,8 +60,11 @@
     <div id="payf" role="group" aria-label="Paiement"><span>Paiement :</span><button type="button" data-pay="carte" aria-pressed="false">Carte acceptée</button></div>
     <div id="livf" role="group" aria-label="Livraison"><span>Livraison :</span></div>
     <div id="openf" role="group" aria-label="Horaires"><span>Horaires :</span><button type="button" aria-pressed="false">Ouvert maintenant</button></div>
+    <span class="fl">Ambiance</span>
     <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
+    <div class="ffoot"><button type="button" id="fclear">Tout effacer</button><button type="button" id="fapply" class="main">Voir les adresses</button></div>
     </div>
+    <div id="fback" hidden></div>
   </div>
 </div></div>
 

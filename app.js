@@ -88,6 +88,7 @@ function draw(){
   let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
+  $('fapply').textContent=l.length?'Voir '+(l.length>1?'les '+l.length+' adresses':'l’adresse'):'Aucune adresse';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
     const n=avgOf(r),av=avisOf(r),nc=nCount(r),mc=r.main&&CM[r.main]?r.main:(r.cats||[]).find(c=>CM[c]),rest=(r.cats||[]).filter(c=>CM[c]&&c!==mc).length;
@@ -324,7 +325,11 @@ $('add').addEventListener('click',()=>openForm());
 $('fab').addEventListener('click',()=>openForm());
 $('addtr').addEventListener('click',()=>{if(editing&&!isAdmin()){const t=trow(myName(),'');t.querySelector('.tn').readOnly=true;$('addtr').hidden=true;t.querySelector('.tv').focus()}else trow('','').querySelector('.tn').focus()});
 $('addadr').addEventListener('click',()=>xrow('').querySelector('.xa').focus());
-$('ftog').addEventListener('click',()=>{const o=$('sels').classList.toggle('open');$('ftog').setAttribute('aria-expanded',o)});
+function openF(o){$('sels').classList.toggle('open',o);$('fback').hidden=!o;document.body.classList.toggle('fopen',o);$('ftog').setAttribute('aria-expanded',o)}
+$('ftog').addEventListener('click',()=>openF(!$('sels').classList.contains('open')));
+['fclose','fback','fapply'].forEach(i=>$(i).addEventListener('click',()=>openF(false)));
+$('fclear').addEventListener('click',()=>{$('com').value='';$('amb').value='';$('sort').value='note';pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');draw()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sels').classList.contains('open'))openF(false)});
 $('cancel').addEventListener('click',()=>$('dlg').close());
 $('f').addEventListener('submit',save);
 $('del').addEventListener('click',async()=>{
