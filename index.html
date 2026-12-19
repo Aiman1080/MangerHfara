@@ -45,7 +45,7 @@
       <option value="nom">A → Z</option>
       <option value="new">Derniers ajoutés</option>
     </select>
-    <select id="livf" aria-label="Livraison"><option value="">Livraison : peu importe</option><option value="any">Dispo en livraison</option><option value="ubereats">Uber Eats</option><option value="deliveroo">Deliveroo</option><option value="takeaway">Takeaway</option></select>
+    <div id="livf" role="group" aria-label="Livraison"><span>Livraison :</span></div>
     <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
     </div>
   </div>
@@ -117,6 +117,7 @@
   <h3 id="goname">Y aller</h3>
   <p id="goadr"></p>
   <div id="gopick"></div>
+  <div id="godel" hidden><div class="gol">Se faire livrer</div><div id="delapps"></div><div class="gol">Y aller soi-même</div></div>
   <div id="apps"></div>
   <button id="goclose" type="button">Fermer</button>
 </dialog>

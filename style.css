@@ -242,3 +242,12 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .liv a{border-radius:999px;padding:5px 12px;font-weight:700;text-decoration:none;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
 #fliv{display:flex;flex-wrap:wrap;gap:8px}
 #fliv button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:700}
+
+/* Filtre livraison à choix multiples + livraison dans « Y aller » */
+#livf{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:none}
+#livf span{font-weight:500;color:var(--mute);font-size:14px;white-space:nowrap}
+#livf button{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:44px;font-weight:700;font-size:15px;white-space:nowrap}
+#godel{display:grid;gap:8px;margin-bottom:8px}#delapps{display:grid;gap:8px}
+#delapps a{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;min-height:52px;font-weight:700;text-decoration:none;color:inherit;background:var(--chip)}
+#delapps i{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px}
+.gol{font-size:13px;font-weight:700;color:var(--mute);margin-top:4px}
