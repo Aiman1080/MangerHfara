@@ -1,5 +1,7 @@
 /* HFARAA — logique de l’appli. Voir README.md et CLAUDE.md. */
 (() => {
+// Secours pour les vieux navigateurs sans <dialog> (iOS < 15.4)
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal){document.documentElement.classList.add('nodlg');document.querySelectorAll('dialog').forEach(d=>{d.showModal=function(){this.setAttribute('open','')};d.close=function(){if(!this.hasAttribute('open'))return;this.removeAttribute('open');this.dispatchEvent(new Event('close'))};try{Object.defineProperty(d,'open',{get(){return this.hasAttribute('open')},configurable:true})}catch(e){}})}
 const CATS=[
   {id:'burger',n:'Burger',c:'#d62828'},
   {id:'pizza',n:'Pizza',c:'#e76f51'},
@@ -160,7 +162,7 @@ $('avclose').onclick=()=>$('avd').close();
 $('avd').addEventListener('click',e=>{if(e.target.id==='avd')$('avd').close()});
 let rateId=null;
 const rv=v=>String(v).replace('.',',');
-$('r_qk').innerHTML=[5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
+$('r_qk').innerHTML=[2,3,4,5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
 $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').value=b.dataset.v;$('r_val').textContent=rv(b.dataset.v)}};
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
 function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&a.nom.toLowerCase()===me.toLowerCase());
@@ -182,7 +184,11 @@ $('rsave').onclick=async()=>{
 };
 const LINK=window.claude?'https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3':location.origin+location.pathname;
 function osTab(o){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===o));$('ios').hidden=o!=='ios';$('and').hidden=o!=='and'}
-function openInstall(){osTab(/android/i.test(navigator.userAgent)?'and':'ios');$('install').showModal()}
+function openInstall(){const ua=navigator.userAgent,and=/android/i.test(ua);osTab(and?'and':'ios');
+  const app=/Instagram/i.test(ua)?'Instagram':/FBAN|FBAV/i.test(ua)?'Facebook':/Snapchat/i.test(ua)?'Snapchat':/TikTok|musical_ly|Bytedance/i.test(ua)?'TikTok':/WhatsApp/i.test(ua)?'WhatsApp':/Claude/i.test(ua)?'Claude':'';
+  $('inapp').hidden=!app;if(app)$('inapp').textContent=`Tu es dans ${app} : ça ne marche pas d’ici. Touche « Copier le lien », puis colle-le dans ${and?'Chrome':'Safari'}.`;
+  const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;$('already').hidden=!st;
+  $('install').showModal()}
 $('inst').addEventListener('click',openInstall);
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b)osTab(b.dataset.os)});
 $('iok').addEventListener('click',()=>$('install').close());
@@ -214,7 +220,6 @@ $('minebtn').addEventListener('click',()=>{mine=!mine;drawCats();draw()});
 $('a_close').addEventListener('click',()=>$('acct').close());
 $('a_mine').addEventListener('click',()=>{mine=true;$('acct').close();drawCats();draw();scrollTo({top:0,behavior:'smooth'})});
 $('a_ok').addEventListener('click',async()=>{const n=$('a_nom').value.trim();if(!n){$('a_err').textContent='Écris ou choisis un blaze.';return}await login(n);$('acct').close();toast('Tu es maintenant '+myName())});
-if(!window.claude)$('instinfo').textContent='L’appli s’ajoute sur ton écran d’accueil avec une icône, comme une vraie appli. Pas besoin de compte : ton blaze suffit.';
 drawMe();
 if(!myName())$('hello').showModal();
 for(const d of ['install','acct'])$(d).addEventListener('click',e=>{if(e.target.id===d)$(d).close()});

@@ -1,7 +1,15 @@
 [hidden]{display:none!important}
 /* HFARAA — styles (thème jour/nuit via light-dark()) */
 
-:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0c0c);--card:light-dark(#ffffff,#181818);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--acc:#06c167;--on:#06210f;--head:light-dark(#ffffff,#000);--warn:light-dark(#d92d20,#ff6b5e);--line:light-dark(#e4e4e0,#2a2a2a);--chip:light-dark(#efefeb,#222);--sh:light-dark(#0000001a,#00000080)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0c0c);--card:light-dark(#ffffff,#181818);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--acc:#06c167;--on:#06210f;--head:light-dark(#ffffff,#000);--warn:light-dark(#d92d20,#ff6b5e);--line:light-dark(#e4e4e0,#2a2a2a);--chip:light-dark(#efefeb,#222);--sh:light-dark(#0000001a,#00000080);--acc2:light-dark(#04994f,#06c167)}
+
+/* Anciens navigateurs sans light-dark() (iOS < 17.5, vieux Android) : mêmes couleurs, choisies à la main */
+@supports not (color: light-dark(#000, #fff)) {
+  :root{--bg:#f4f4f2;--card:#ffffff;--ink:#121212;--mute:#666;--head:#ffffff;--warn:#d92d20;--line:#e4e4e0;--chip:#efefeb;--sh:#0000001a;--acc2:#04994f}
+  @media (prefers-color-scheme: dark){:root:not([data-mode=light]):not([data-theme=light]){--bg:#0c0c0c;--card:#181818;--ink:#f2f2f2;--mute:#a3a3a3;--head:#000;--warn:#ff6b5e;--line:#2a2a2a;--chip:#222;--sh:#00000080;--acc2:#06c167}}
+  :root[data-theme=dark]:not([data-mode=light]),:root[data-mode=dark]{--bg:#0c0c0c;--card:#181818;--ink:#f2f2f2;--mute:#a3a3a3;--head:#000;--warn:#ff6b5e;--line:#2a2a2a;--chip:#222;--sh:#00000080;--acc2:#06c167}
+  :root[data-mode=light]{--bg:#f4f4f2;--card:#ffffff;--ink:#121212;--mute:#666;--head:#ffffff;--warn:#d92d20;--line:#e4e4e0;--chip:#efefeb;--sh:#0000001a;--acc2:#04994f}
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -14,7 +22,7 @@ button{cursor:pointer}
 header{border-bottom:1px solid var(--line);background:var(--head);color:var(--ink);padding:28px 16px 64px;position:relative;overflow:hidden}
 header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;position:relative;z-index:1}
 h1{font-weight:900;font-size:clamp(40px,8vw,60px);line-height:.95;margin:0;letter-spacing:.01em}
-.logo{display:flex;align-items:center;gap:14px}.logo .lg{width:clamp(96px,18vw,128px);aspect-ratio:263/148;flex:none;border-radius:16px;object-fit:cover;transform:rotate(-4deg);border:3px solid var(--acc)}.logo span{display:block;font-weight:700;color:light-dark(#04994f,#06c167);font-size:17px;margin-top:4px}
+.logo{display:flex;align-items:center;gap:14px}.logo .lg{width:clamp(96px,18vw,128px);aspect-ratio:263/148;flex:none;border-radius:16px;object-fit:cover;transform:rotate(-4deg);border:3px solid var(--acc)}.logo span{display:block;font-weight:700;color:var(--acc2);font-size:17px;margin-top:4px}
 header p{margin:8px 0 0;font-size:17px;opacity:.92;max-width:46ch}
 #add{background:var(--acc);color:var(--on);border:0;border-radius:999px;padding:12px 22px;font-weight:700;min-height:48px;box-shadow:0 4px 0 #03823f}
 #mode{display:flex;align-items:center;gap:8px;background:var(--chip);color:inherit;border:2px solid var(--line);border-radius:999px;padding:10px 16px;min-height:48px;font-weight:700}
@@ -135,7 +143,7 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 #gopick{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}#gopick:empty{display:none}
 #gopick button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:40px;font-weight:700;font-size:14px;text-align:left}
 #gopick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
-.more{font-size:14px;font-weight:700;color:light-dark(#04994f,#06c167)}
+.more{font-size:14px;font-weight:700;color:var(--acc2)}
 .testers{display:grid;gap:8px;padding:0 2px}
 #trs{display:grid;gap:8px}#trs:empty{display:none}
 .tr{display:flex;gap:6px}.tr .tn{flex:1}.tr .tv{flex:none;width:86px}
@@ -230,7 +238,7 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .avq{display:block;width:100%;text-align:left;border:0;background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px;color:inherit;cursor:pointer}
 .avq .avt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .avq cite{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px}
-.avmore{border:0;background:transparent;color:light-dark(#04994f,#06c167);font-weight:700;text-align:left;padding:6px 2px;min-height:40px;font-size:15px}
+.avmore{border:0;background:transparent;color:var(--acc2);font-weight:700;text-align:left;padding:6px 2px;min-height:40px;font-size:15px}
 #avlist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:55dvh;overflow:auto}
 #avlist li{background:var(--chip);border-radius:14px;padding:12px}
 .avh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -270,7 +278,7 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .one{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px}
 .one .avt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .one cite{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px}
-.seeall{border:0;background:transparent;color:light-dark(#04994f,#06c167);font-weight:700;text-align:left;padding:4px 2px;min-height:40px;font-size:15px}
+.seeall{border:0;background:transparent;color:var(--acc2);font-weight:700;text-align:left;padding:4px 2px;min-height:40px;font-size:15px}
 .act button{flex:1}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #dclose{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:inherit;display:grid;place-items:center}
@@ -281,3 +289,13 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .dav li{background:var(--chip);border-radius:14px;padding:12px}
 .dav p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.dav p.none{color:var(--mute);font-size:14px;margin:0}
 #det .pb button{flex:1 1 0;min-width:0;padding:12px 6px}
+
+/* Guide d'installation simplifié */
+.steps.big li{align-items:center}.steps.big b{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:17px}
+.steps.big small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.ico{width:26px;height:26px;color:#0a84ff;flex:none}
+.warnbox{background:#fff4e5;color:#8a4b00!important;border-radius:12px;padding:10px 12px;font-weight:700}
+.okbox{background:#e7f9ee;color:#0a6b35!important;border-radius:12px;padding:10px 12px;font-weight:700}
+/* Secours sans <dialog> */
+dialog:not([open]){display:none}
+.nodlg dialog[open]{position:fixed;left:0;right:0;bottom:0;margin:0 auto;z-index:100;display:block;max-height:92vh;overflow:auto;box-shadow:0 0 0 100vmax #0009}

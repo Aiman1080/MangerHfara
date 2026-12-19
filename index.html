@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="HFARAA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#06c167">
 </head>
 <body>
 
@@ -146,20 +151,20 @@
   <div class="pb"><button type="button" id="a_close">Fermer</button><button type="button" id="a_ok">Changer</button></div>
 </div></dialog>
 <dialog id="install" class="pop"><div class="pin">
-  <h3>Installer HFARAA</h3>
-  <p><span id="instinfo">L’appli s’ajoute sur ton écran d’accueil avec une icône, comme une vraie appli.</span></p>
+  <h3>Mettre HFARAA sur ton téléphone</h3>
+  <p>3 étapes, 10 secondes. Après, HFARAA s’ouvre comme une appli depuis ton écran d’accueil.</p>
+  <p class="warnbox" id="inapp" hidden></p>
+  <p class="okbox" id="already" hidden>C’est déjà installé, tu es dans l’appli.</p>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-os="ios">iPhone</button><button type="button" role="tab" data-os="and">Android</button></div>
-  <ol class="steps" id="ios">
-    <li><span><b>Ouvre le lien dans Safari</b>Pas dans l’appli Claude ni Instagram : copie le lien ci-dessous et colle-le dans Safari.</span></li>
-    <li><span><b>Touche le bouton Partager</b>Le carré avec une flèche vers le haut, en bas de l’écran.</span></li>
-    <li><span><b>Choisis « Sur l’écran d’accueil »</b>Descends un peu dans la liste si tu ne le vois pas.</span></li>
-    <li><span><b>Appuie sur « Ajouter »</b>L’icône HFARAA apparaît sur ton écran d’accueil.</span></li>
+  <ol class="steps big" id="ios">
+    <li><span><b>Ouvre ce lien dans Safari</b><small>La boussole bleue</small></span></li>
+    <li><span><b>Touche <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></b><small>En bas de l’écran (en haut sur iPad)</small></span></li>
+    <li><span><b>Touche « Sur l’écran d’accueil » <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></b><small>Puis « Ajouter » en haut à droite</small></span></li>
   </ol>
-  <ol class="steps" id="and" hidden>
-    <li><span><b>Ouvre le lien dans Chrome</b>Copie le lien ci-dessous et colle-le dans Chrome.</span></li>
-    <li><span><b>Touche le menu ⋮</b>Les trois points en haut à droite.</span></li>
-    <li><span><b>Choisis « Ajouter à l’écran d’accueil »</b>Ou « Installer l’application » selon ton téléphone.</span></li>
-    <li><span><b>Confirme avec « Ajouter »</b>L’icône apparaît sur ton écran d’accueil.</span></li>
+  <ol class="steps big" id="and" hidden>
+    <li><span><b>Ouvre ce lien dans Chrome</b></span></li>
+    <li><span><b>Touche <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></b><small>En haut à droite</small></span></li>
+    <li><span><b>Touche « Ajouter à l’écran d’accueil »</b><small>Ou « Installer l’appli », puis « Ajouter »</small></span></li>
   </ol>
   <div class="pb"><button type="button" id="clink">Copier le lien</button><button type="button" class="main" id="iok">Compris</button></div>
 </div></dialog>
