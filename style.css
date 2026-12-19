@@ -225,3 +225,14 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .avs{display:grid;gap:6px}
 .avs blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px}
 #rate textarea{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;color:inherit;resize:vertical;font-family:inherit}
+
+/* Avis : 2 sur la carte, tous dans une fenêtre */
+.avq{display:block;width:100%;text-align:left;border:0;background:var(--chip);border-radius:12px;padding:10px 12px;font-size:15px;color:inherit;cursor:pointer}
+.avq .avt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.avq cite{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:4px}
+.avmore{border:0;background:transparent;color:light-dark(#04994f,#06c167);font-weight:700;text-align:left;padding:6px 2px;min-height:40px;font-size:15px}
+#avlist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:55dvh;overflow:auto}
+#avlist li{background:var(--chip);border-radius:14px;padding:12px}
+.avh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.avn{background:var(--acc);color:var(--on);border-radius:8px;padding:2px 8px;font-weight:900;font-size:14px}
+#avlist p{margin:6px 0 0;color:var(--ink)!important;white-space:pre-wrap;overflow-wrap:anywhere}#avlist p.none{color:var(--mute)!important;font-size:14px}

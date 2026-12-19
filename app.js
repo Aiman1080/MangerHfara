@@ -70,7 +70,7 @@ function draw(){
       <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')||'<span class="tag" style="background:#999">À classer</span>'}</div>
       <div class="facts">${r.prix?`<span>${esc(r.prix)} €</span>`:''}${r.cp?`<span>${esc(comName(r.cp))}</span>`:''}${r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'<span>Carte OK</span>':''}${r.amb==='classe'?'<span class="amb">Classe / avec madame</span>':r.amb==='drari'?'<span class="amb">Avec les drari</span>':r.amb==='deux'?'<span class="amb">Classe, madame et drari</span>':''}${r.reco==='oui'?'<span>Recommandé</span>':r.reco==='bof'?'<span>Ça passe</span>':r.reco==='non'?'<span>Pas recommandé</span>':''}</div>
       ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
-      ${av.filter(a=>a.txt).length?`<div class="avs">${av.filter(a=>a.txt).map(a=>`<blockquote>${esc(a.txt)}<cite>— ${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></blockquote>`).join('')}</div>`:''}${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
+      ${(()=>{const tx=av.filter(a=>a.txt);if(!tx.length)return '';return `<div class="avs">${tx.slice(0,2).map(a=>`<button type="button" class="avq" data-avis="${esc(r.id)}"><span class="avt">${esc(a.txt)}</span><cite>— ${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></button>`).join('')}${tx.length>2||av.length>tx.length&&tx.length?`<button type="button" class="avmore" data-avis="${esc(r.id)}">Voir tous les avis (${av.length})</button>`:''}</div>`})()}${av.length?`<div class="who">Testé par ${av.map(a=>`<b${same(a.nom,myName())?' class="me"':''}>${esc(same(a.nom,myName())?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?' '+esc(String(noteNum(a.note)).replace('.',',')):''}`).join(' · ')}</div>`:''}${r.commentaire?`<blockquote>${esc(r.commentaire)}</blockquote>`:''}
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}">Noter</button><button type="button" data-e="${esc(r.id)}">Modifier</button></div>
     </article>`}).join('');
 }
@@ -126,6 +126,13 @@ function openGo(r,k){
   $('copy').onclick=async()=>{const t=cur.adresse||dest;try{await navigator.clipboard.writeText(t);toast('Adresse copiée')}catch(e){toast(t)}};
   if(!$('go').open)$('go').showModal();
 }
+function openAvis(r){if(!r)return;const av=avisOf(r),g=avgOf(r),me=myName();
+  $('avtitle').textContent='Avis sur '+r.nom;$('avinfo').textContent=g!=null?`Note générale : ${String(g).replace('.',',')}/10 · ${nCount(r)} avis`:'Pas encore de note.';
+  const sorted=[...av].sort((a,b)=>(!!b.txt)-(!!a.txt));
+  $('avlist').innerHTML=sorted.map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">Pas d’avis écrit</p>'}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>';
+  $('avrate').onclick=()=>{$('avd').close();openRate(r)};$('avd').showModal()}
+$('avclose').onclick=()=>$('avd').close();
+$('avd').addEventListener('click',e=>{if(e.target.id==='avd')$('avd').close()});
 let rateId=null;
 const rv=v=>String(v).replace('.',',');
 $('r_qk').innerHTML=[5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
@@ -200,7 +207,7 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
 ['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
-$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';drawCats();draw()}if(e.target.id==='add2')openForm()});
+$('list').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
