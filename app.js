@@ -140,7 +140,7 @@ $('rsave').onclick=async()=>{
   catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
   finally{$('rsave').disabled=false}
 };
-const LINK='https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3';
+const LINK=window.claude?'https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3':location.origin+location.pathname;
 function osTab(o){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===o));$('ios').hidden=o!=='ios';$('and').hidden=o!=='and'}
 function openInstall(){osTab(/android/i.test(navigator.userAgent)?'and':'ios');$('install').showModal()}
 $('inst').addEventListener('click',openInstall);
@@ -190,6 +190,29 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',rows.map(r=>({Nom:r
 
 // Hors de Claude (ex. GitHub Pages ou fichier ouvert en local) : petite base de remplacement
 // qui imite l'API db de Claude (collection().onSnapshot, doc().set/update/delete) avec localStorage.
+// Base partagée Firebase Realtime Database, par son API REST, sans librairie.
+// Les modifications des autres arrivent en direct par EventSource (flux SSE de Firebase).
+function firebaseDb(url){
+  const base=url.replace(/\/+$/,'')+'/restos',subs=[];let cache={};
+  const snap=()=>({docs:Object.keys(cache||{}).map(id=>({id,data:()=>cache[id]}))});
+  const emit=()=>subs.forEach(f=>f(snap()));
+  const load=async()=>{const r=await fetch(base+'.json');if(!r.ok)throw new Error('HTTP '+r.status);cache=(await r.json())||{};emit()};
+  const call=async(id,method,body)=>{const r=await fetch(base+'/'+encodeURIComponent(id)+'.json',{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);await load()};
+  let live=false;
+  const listen=()=>{try{const es=new EventSource(base+'.json');
+    const on=()=>{live=true;load().catch(()=>{})};es.addEventListener('put',on);es.addEventListener('patch',on);
+    es.onerror=()=>{live=false}}catch(e){}};
+  setInterval(()=>{if(!live)load().catch(()=>{})},20000);
+  addEventListener('visibilitychange',()=>{if(!document.hidden)load().catch(()=>{})});
+  return{
+    collection:()=>({onSnapshot:(f,err)=>{subs.push(f);load().catch(e=>err&&err(e));listen();return()=>{}}}),
+    doc:(path)=>{const id=path.split('/').pop();return{
+      set:d=>call(id,'PUT',d),
+      update:d=>call(id,'PATCH',d),
+      delete:()=>call(id,'DELETE')
+    }}
+  };
+}
 function localDb(){
   const KEY='hfaraa-local-restos',subs=[];
   const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
@@ -208,7 +231,8 @@ function localDb(){
 const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses mettent du temps à charger… vérifie ta connexion.'},10000);
 (async()=>{
   try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
-  if(!db&&!window.claude){db=localDb();toast('Mode local : les adresses restent sur cet appareil')}
+  const FB=(window.HFARAA_CONFIG||{}).firebaseUrl||'';
+  if(!db&&!window.claude){if(FB)db=firebaseDb(FB);else{db=localDb();toast('Mode local : les adresses restent sur cet appareil')}}
   if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
   db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw()},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
 })();

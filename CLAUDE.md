@@ -20,7 +20,10 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - `openForm(r)` ouvre le formulaire et `save(e)` le valide puis l'enregistre avec `db.doc('restos/'+id).set(d)`.
 - `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`.
-- `localDb()` est la base de remplacement en `localStorage`, utilisée quand `window.claude` n'existe pas (hors de Claude).
+- Choix de la base au démarrage : d'abord `window.claude.use('db')` (dans l'artifact Claude), sinon `firebaseDb(url)` si `config.js` donne `firebaseUrl`, sinon `localDb()`.
+- `firebaseDb(url)` passe par l'API REST de Firebase Realtime Database, sans SDK : `GET`, `PUT` (set), `PATCH` (update) et `DELETE` sur `/restos/<id>.json`. Le direct passe par `EventSource` sur `/restos.json`, avec un rechargement toutes les 20 s si le flux tombe. Les trois bases exposent la même petite interface : `collection().onSnapshot`, `doc().set/update/delete`.
+- Firebase supprime les tableaux vides (`autres: []` disparaît), d'où les `Array.isArray(...)` dans le code.
+- `localDb()` est la base de remplacement en `localStorage`, utilisée hors de Claude quand il n'y a pas de Firebase.
 
 ## Données : collection `restos`, un document par resto
 
@@ -41,6 +44,11 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 ```
 
 Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`. `avisOf(r)` les convertit à l'affichage, et le prochain enregistrement par le formulaire les remplace par `avis`.
+
+## Firebase (version GitHub Pages)
+
+- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*` seulement, avec une validation minimale. Il n'y a pas d'authentification.
+- Ne jamais mettre de données (prénoms, avis) dans le dépôt : elles vont dans Firebase.
 
 ## Base de données dans Claude
 

@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "restos": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.hasChildren(['nom', 'adresse', 'cp', 'cats']) && newData.child('nom').isString() && newData.child('nom').val().length <= 60)"
+      }
+    }
+  }
+}

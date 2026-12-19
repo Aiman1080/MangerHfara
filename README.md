@@ -23,14 +23,27 @@ Pensée à 90 % pour le téléphone.
 | `index.html` | Structure de la page : en-tête, filtres, liste, fenêtres (formulaire, noter, y aller, accueil, installation) |
 | `style.css` | Tout le style, avec thème jour/nuit (`light-dark()`) et adaptation mobile (`@media (max-width:700px)`) |
 | `app.js` | Toute la logique : affichage, filtres, formulaire, notes, itinéraire, base de données |
+| `config.js` | Adresse de la base Firebase (`firebaseUrl`) |
+| `database.rules.json` | Règles de sécurité à coller dans Firebase |
 | `hot-reload.js` | Remet les champs remplis après une mise à jour de la page (sert seulement dans Claude) |
 | `assets/logo.jpg` | Le logo |
 | `CLAUDE.md` | Notes techniques pour Claude (ou un autre développeur) qui reprend le code |
 
 ## Où sont enregistrées les adresses
 
-- **Dans Claude** (la version partagée de l'appli) : les adresses sont dans la base de données de l'artifact Claude. Tous ceux qui ont accès à la page avec le droit de contribuer voient et modifient la même liste.
-- **En dehors de Claude** (ce dépôt ouvert dans un navigateur ou sur GitHub Pages) : l'appli passe en **mode local**. Les adresses sont enregistrées dans le navigateur (`localStorage`), seulement sur cet appareil, et la liste commence vide.
+- **Sur GitHub Pages (le lien à partager)** : dans une base **Firebase Realtime Database** partagée. Tout le monde peut ajouter, modifier et noter, sans compte, et les changements des autres arrivent en direct. L'adresse de la base se met dans `config.js`.
+- **Dans Claude** (l'artifact d'origine) : dans la base de données de l'artifact.
+- **Sans configuration** (`firebaseUrl` vide) : mode local, avec les adresses enregistrées seulement dans le navigateur de l'appareil.
+
+## Mettre en place Firebase (une seule fois, environ 2 minutes)
+
+1. Va sur https://console.firebase.google.com, connecte-toi avec un compte Google, puis **Créer un projet** (nom : `hfaraa`). Google Analytics n'est pas nécessaire.
+2. Dans le menu **Créer → Realtime Database**, clique sur **Créer une base de données**, choisis l'emplacement **Belgique (europe-west1)**, puis **Commencer en mode verrouillé**.
+3. Dans l'onglet **Règles**, colle le contenu de `database.rules.json`, puis **Publier**.
+4. Dans l'onglet **Données**, copie l'adresse affichée en haut (`https://….firebasedatabase.app`) et colle-la dans `config.js` → `firebaseUrl`.
+5. Pour reprendre des adresses existantes : onglet **Données**, menu **⋮**, puis **Importer un fichier JSON**.
+
+Les règles laissent tout le monde lire et écrire dans `restos`, mais rien d'autre, et imposent le nom, l'adresse, le code postal et les types. Il n'y a pas de comptes, donc n'importe qui avec le lien peut modifier : partage-le seulement avec la bande.
 
 ## Lancer en local
 
@@ -43,7 +56,7 @@ python3 -m http.server 8000
 
 ## Mettre en ligne avec GitHub Pages
 
-Dans le dépôt : **Settings → Pages → Branch : `main` / root → Save**. Le site sera en ligne à l'adresse `https://aiman1080.github.io/MangerHfara/`, en mode local.
+Dans le dépôt : **Settings → Pages → Branch : `main` / root → Save**. Le site sera en ligne à l'adresse `https://aiman1080.github.io/MangerHfara/`. GitHub Pages est gratuit pour un dépôt **public**. Pour un dépôt privé, il faut GitHub Pro.
 
 ## Installer sur le téléphone
 

@@ -1,0 +1,7 @@
+// Configuration de HFARAA hors de Claude (GitHub Pages).
+// firebaseUrl : l'adresse de la Realtime Database Firebase, par exemple
+//   "https://hfaraa-default-rtdb.europe-west1.firebasedatabase.app"
+// Laisse vide pour le mode local (adresses enregistrées seulement sur l'appareil).
+window.HFARAA_CONFIG = {
+  firebaseUrl: ""
+};
