@@ -20,7 +20,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - `drawCats()` dessine la barre des types, triée par nombre d'adresses, et la liste des communes. `draw()` filtre, trie et dessine les cartes.
 - `openForm(r)` ouvre le formulaire et `save(e)` le valide puis l'enregistre avec `db.doc('restos/'+id).set(d)`.
 - `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
-- Cartes courtes : nom, note, main event (ou 1er type) + « +N », drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
+- Cartes courtes : nom, note, tous les types (main event en premier, avec ★), drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`, et en tête les applis de livraison du resto (`#godel`).
 - Filtre livraison : `lfs` (Set d'ids de `LIV`), choix multiples dans `#livf`. Un resto passe s'il est sur au moins une des applis cochées.
 - Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`).
