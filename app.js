@@ -35,7 +35,7 @@ $('mode').addEventListener('click',()=>{const m=isNight()?'light':'dark';setMode
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setMode(''));
 new MutationObserver(()=>setMode('')).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let rows=[],users=[],cat='',mine=false,db=null,editing=null,fsel=new Set(),fmain='';
+let rows=[],users=[],cat='',mine=false,disc=false,db=null,editing=null,fsel=new Set(),fmain='';
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 const priceNum=p=>{const m=String(p||'').match(/\d+([.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):999};
@@ -56,7 +56,7 @@ const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me)
 function trow(nm,nt){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>d.remove();$('trs').append(d);return d}
 function drawCats(){
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
-  const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(ALL.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
+  const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const list=[{id:'',n:'Tout',c:'var(--ink)'}].concat(ALL.filter(c=>cnt[c.id]||c.id===cat||['burger','pizza','kapsalon','tacos','hotdog','sandwich'].includes(c.id)).map((c,i)=>[c,i]).sort((x,y)=>(cnt[y[0].id]||0)-(cnt[x[0].id]||0)||x[1]-y[1]).map(x=>x[0]));
   $('cats').innerHTML=list.map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${c.id?`<span class="dot" style="background:${c.c}"></span>`:''}${esc(c.n)} <b>${c.id?(cnt[c.id]||0):rows.length}</b></button>`).join('');
   const sel=$('com'),cur=sel.value,cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();
   sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('');
@@ -65,9 +65,9 @@ function drawCats(){
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs.size||livOf(r).some(p=>lfs.has(p.id)))&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs.size||livOf(r).some(p=>lfs.has(p.id)))&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
-  $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs.size?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${mine?' · Mes notes':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
+  $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs.size?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
     const n=avgOf(r),av=avisOf(r),nc=nCount(r),mc=r.main&&CM[r.main]?r.main:(r.cats||[]).find(c=>CM[c]),rest=(r.cats||[]).filter(c=>CM[c]&&c!==mc).length;
@@ -242,10 +242,11 @@ $('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').
 $('npush').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){toast('Notifs activées sur ce téléphone');$('npush').hidden=true;$('nok').hidden=false}else toast('Notifs refusées : tu peux les réactiver dans les réglages du navigateur')}catch(e){}};
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.r)openDet(rows.find(r=>r.id===e.data.r))})}
 const pr=new URLSearchParams(location.search).get('r');
-$('minebtn').addEventListener('click',()=>{mine=!mine;drawCats();draw()});
+$('minebtn').addEventListener('click',()=>{mine=!mine;if(mine)disc=false;drawCats();draw()});
+$('discbtn').addEventListener('click',()=>{disc=!disc;if(disc)mine=false;drawCats();draw()});
 $('a_close').addEventListener('click',()=>$('acct').close());
 $('a_inst').addEventListener('click',()=>{$('acct').close();openInstall()});
-$('a_mine').addEventListener('click',()=>{mine=true;$('acct').close();drawCats();draw();scrollTo({top:0,behavior:'smooth'})});
+$('a_mine').addEventListener('click',()=>{mine=true;disc=false;$('acct').close();drawCats();draw();scrollTo({top:0,behavior:'smooth'})});
 $('a_ok').addEventListener('click',async()=>{const n=$('a_nom').value.trim();if(!n){$('a_err').textContent='Écris ou choisis un blaze.';return}await login(n);$('acct').close();toast('Tu es maintenant '+myName())});
 drawMe();
 if(!myName())$('hello').showModal();
