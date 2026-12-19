@@ -50,7 +50,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 ## Comptes (prénom seulement)
 
 - Il n'y a pas de mot de passe. Le « compte » est le blaze stocké dans `localStorage` (`hfaraa-nom`), enregistré aussi dans la collection `users/<slug>` (`{nom, depuis, vu}`) pour proposer les prénoms existants.
-- `login(n)` réutilise l'orthographe d'un prénom déjà connu (`same()` ne tient pas compte des majuscules). `isMine(r)` dit si l'utilisateur a noté le resto. La catégorie spéciale `cat === '__mine'` correspond au filtre « Mes notes ».
+- `login(n)` réutilise l'orthographe d'un prénom déjà connu (`same()` ne tient pas compte des majuscules). `isMine(r)` dit si l'utilisateur a noté le resto. Le filtre « Mes notes » est un booléen `mine`, séparé des types (bouton `#minebtn` à droite du compteur), et il se combine avec un type.
 - La fenêtre `#hello` est l'écran d'inscription, montré tant qu'il n'y a pas de blaze. `#acct` est la fenêtre du compte, ouverte par le bouton `#me` de l'en-tête.
 - Limite assumée : n'importe qui peut prendre le blaze de quelqu'un d'autre. C'est une appli entre potes.
 

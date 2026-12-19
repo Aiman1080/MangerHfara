@@ -212,3 +212,10 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 /* Nouveau type proposé par la bande */
 .nc{display:flex;gap:6px}.nc input{flex:1;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px;color:inherit}
 #nc_add{flex:none;border:0;border-radius:12px;background:var(--acc);color:var(--on);font-weight:700;padding:0 16px;min-height:46px}
+
+/* Barre d'info + bouton Mes notes (séparé des types) */
+.infobar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.infobar #info{margin:0}
+#minebtn{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:700;display:flex;align-items:center;gap:6px}
+#minebtn b{font-weight:500;color:var(--mute)}
+#minebtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}#minebtn[aria-pressed=true] b{color:inherit}
