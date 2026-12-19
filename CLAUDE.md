@@ -23,7 +23,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - Cartes courtes : nom, note, tous les types (main event en premier, avec ★), drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Si l'utilisateur a déjà noté : contour vert, pastille « Déjà noté » et bouton « Ta note : X · changer ». Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`, et en tête les applis de livraison du resto (`#godel`).
 - Filtre paiement : `pay` ('' | 'carte' | 'cash'), boutons `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.
-- Filtre livraison : `lfs` (Set d'ids de `LIV`), choix multiples dans `#livf`. Un resto passe s'il est sur au moins une des applis cochées.
+- Filtre livraison : `lfs` ('' | 'oui' | 'non'), boutons Oui / Non dans `#livf`. « Oui » = au moins une appli de livraison renseignée.
 - Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`).
 - Choix de la base au démarrage : d'abord `window.claude.use('db')` (dans l'artifact Claude), sinon `firebaseDb(url)` si `config.js` donne `firebaseUrl`, sinon `localDb()`.
 - `firebaseDb(url)` passe par l'API REST de Firebase Realtime Database, sans SDK : `GET`, `PUT` (set), `PATCH` (update) et `DELETE` sur `/restos/<id>.json`. Le direct passe par `EventSource` sur `/restos.json`, avec un rechargement toutes les 20 s si le flux tombe. Les trois bases exposent la même petite interface : `collection().onSnapshot`, `doc().set/update/delete`.
