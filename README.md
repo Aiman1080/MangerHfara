@@ -14,6 +14,7 @@ Pensée à 90 % pour le téléphone.
 - **Comptes sans mot de passe** : à la première visite, on donne juste son blaze (prénom). Les notes sont liées à ce nom, et sur un autre téléphone il suffit de remettre le même blaze pour les retrouver. Le rond en haut à droite ouvre le compte (voir mes notes, changer de compte), et le filtre « Mes notes » montre ce qu'on a noté.
 - **Notes de tout le monde** : chacun donne sa note avec « Noter », et la note générale est la moyenne. On peut ajouter un avis écrit avec sa note. La carte montre les 2 premiers avis, et un clic dessus (ou sur « Voir tous les avis ») ouvre la liste complète. Si on note deux fois, la note et l'avis sont remplacés.
 - **Livraison** : chaque resto peut indiquer s'il est dispo sur Uber Eats, Deliveroo ou Takeaway. Les badges sur la carte ouvrent la page du resto sur l'appli, et le filtre « Livraison » accepte plusieurs applis à la fois (ex. Uber Eats + Takeaway). « Y aller » propose aussi de commander sur ces applis.
+- **Sur place ou à emporter** (facultatif) : « Pas sur place » s'affiche en rouge sur la carte, comme « Cash only ».
 - **« Y aller »** ouvre l'itinéraire dans Google Maps, Waze, Plans (iPhone), Citymapper ou Uber, ou copie l'adresse.
 - **Mode jour / nuit**, retenu sur chaque appareil.
 - **Pop-up d'accueil** à la première visite et **guide d'installation** sur l'écran d'accueil (iPhone et Android).
