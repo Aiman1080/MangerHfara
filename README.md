@@ -11,6 +11,7 @@ Pensée à 90 % pour le téléphone.
 - **Filtres** par commune et par ambiance (« Classe / avec madame » ou « Avec les drari »), et **tri** par note, prix, nom ou date d'ajout.
 - **Main event** : la spécialité du resto est mise en avant sur la carte et remonte en premier quand on filtre ce type.
 - **Plusieurs adresses** par resto, chacune avec son code postal.
+- **Comptes sans mot de passe** : à la première visite, on donne juste son blaze (prénom). Les notes sont liées à ce nom, et sur un autre téléphone il suffit de remettre le même blaze pour les retrouver. Le rond en haut à droite ouvre le compte (voir mes notes, changer de compte), et le filtre « Mes notes » montre ce qu'on a noté.
 - **Notes de tout le monde** : chacun donne sa note avec « Noter », et la note générale est la moyenne. Si on note deux fois, la note est remplacée.
 - **« Y aller »** ouvre l'itinéraire dans Google Maps, Waze, Plans (iPhone), Citymapper ou Uber, ou copie l'adresse.
 - **Mode jour / nuit**, retenu sur chaque appareil.
@@ -43,7 +44,7 @@ Pensée à 90 % pour le téléphone.
 4. Dans l'onglet **Données**, copie l'adresse affichée en haut (`https://….firebasedatabase.app`) et colle-la dans `config.js` → `firebaseUrl`.
 5. Pour reprendre des adresses existantes : onglet **Données**, menu **⋮**, puis **Importer un fichier JSON**.
 
-Les règles laissent tout le monde lire et écrire dans `restos`, mais rien d'autre, et imposent le nom, l'adresse, le code postal et les types. Il n'y a pas de comptes, donc n'importe qui avec le lien peut modifier : partage-le seulement avec la bande.
+Les règles laissent tout le monde lire et écrire dans `restos` et `users`, mais rien d'autre, et imposent le nom, l'adresse, le code postal et les types. Il n'y a pas de comptes, donc n'importe qui avec le lien peut modifier : partage-le seulement avec la bande.
 
 ## Lancer en local
 

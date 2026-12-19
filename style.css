@@ -186,3 +186,25 @@ blockquote cite{display:block;font-style:normal;color:var(--mute);font-size:13px
 .pb button{flex:1 1 160px;border-radius:14px;padding:12px;min-height:48px;font-weight:700;border:2px solid var(--line);background:transparent}
 .pb .main{background:var(--acc);border-color:var(--acc);color:var(--on)}
 .tip{font-size:14px;background:var(--chip);border-radius:12px;padding:10px 12px;color:var(--ink)!important}
+
+/* Comptes (prénom seulement) */
+#me{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--acc);color:var(--on);font-weight:900;font-size:19px;display:grid;place-items:center;padding:0;flex:none}
+#me.anon{background:var(--chip);color:var(--mute)}
+.acc{display:grid;gap:6px;font-weight:700;font-size:15px}.acc span{font-weight:400;color:var(--mute)}
+.acc input{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:48px;color:inherit}
+.ulist{display:flex;flex-wrap:wrap;gap:6px}.ulist:empty{display:none}
+.ulist::before{content:"Déjà dans la bande :";width:100%;font-size:13px;color:var(--mute)}
+.ulist button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
+.ulist button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.pop .err{color:var(--warn)!important;font-weight:500;min-height:0}.pop .err:empty{display:none}
+.as{font-weight:700;color:var(--ink)!important}
+.who b.me{background:var(--acc);color:var(--on);border-radius:6px;padding:0 5px}
+@media (max-width:700px){#me{width:46px;height:46px}}
+@media (max-width:700px){
+  header{padding-inline:12px}
+  .logo{gap:8px}.logo .lg{width:66px}
+  h1{font-size:29px}.logo span{font-size:13px;white-space:nowrap}
+  .hb{gap:5px}
+  #me,#mode,#inst{width:42px!important;height:42px;min-height:42px!important}
+}
+@media (max-width:360px){#inst{display:none!important}}

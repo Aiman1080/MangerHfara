@@ -3,5 +3,5 @@
 //   "https://hfaraa-default-rtdb.europe-west1.firebasedatabase.app"
 // Laisse vide pour le mode local (adresses enregistrées seulement sur l'appareil).
 window.HFARAA_CONFIG = {
-  firebaseUrl: ""
+  firebaseUrl: "https://hfara-8a7b1-default-rtdb.europe-west1.firebasedatabase.app"
 };
