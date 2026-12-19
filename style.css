@@ -399,3 +399,7 @@ dialog:not([open]){display:none}
 
 .seeall svg{flex:none}
 @media (max-width:700px){#catw.cl #cprev,#catw.cr #cnext{display:none}#catw.cl::before,#catw.cr::after{width:28px}}
+/* « Déjà noté » discret : pas de contour ni de pastille, juste le bouton */
+.r.mine{box-shadow:0 1px 2px var(--sh),0 10px 24px -14px var(--sh)}
+.done{display:none}
+.act button.rated{border-color:var(--line);color:var(--acc2);display:inline-flex;align-items:center;justify-content:center;gap:4px}
