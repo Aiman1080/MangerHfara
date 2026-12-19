@@ -45,11 +45,21 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
   liv: { ubereats: "https://…" | true, deliveroo: …, takeaway: … }, // dispo en livraison ; une URL https = lien direct, true = lien de recherche (livUrl)
   prix: "15-20", cash: "oui"|"non"|"?", place: "oui"|"non"|"?", // place = manger sur place ; « non » s'affiche en rouge comme Cash only reco: "oui"|"bof"|"non",
   menu: "…", commentaire: "…",
+  horaires: ["11:00-23:00", "", …],  // 7 textes, lundi → dimanche ; "" = fermé ; plusieurs plages "12:00-14:30,18:00-22:00" ; fermeture après minuit OK ("16:00-03:30")
+  geo: { lat: 50.85, lng: 4.35 },    // position de l'adresse principale (chaque élément de autres peut aussi avoir geo)
   ts: 1797693345912                  // date d'ajout (tri « Derniers ajoutés »)
 }
 ```
 
 Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`. `avisOf(r)` les convertit à l'affichage, et le prochain enregistrement par le formulaire les remplace par `avis`.
+
+## Horaires, distance et droits
+
+- `hOf(r)` lit `horaires` (sinon null = inconnu), `openNow(r)` dit ouvert / fermé / inconnu (gère les plages qui passent minuit). Pastille « Ouvert » / « Fermé » sur la carte, liste des horaires dans la fiche, filtre `openf` (bouton dans `#openf`). La page se redessine chaque minute.
+- Tri « Plus proche de moi » (`sort=near`) : demande la position du téléphone (`here`), `distOf(r)` = distance à l'adresse la plus proche (principale ou `autres`), affichée sur la carte.
+- `save()` calcule `geo` avec Nominatim (OpenStreetMap) quand l'adresse est nouvelle ou a changé ; si ça échoue, pas de `geo`.
+- Les horaires et positions de départ viennent des pages Uber Eats / Takeaway (horaires de livraison) et de Nominatim.
+- « Modifier » une fiche est réservé au compte Aiman (`isAdmin()`). Tout le monde peut ajouter une adresse et noter. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
 ## Réponses et notifications
 

@@ -49,12 +49,14 @@
     <select id="com" aria-label="Commune"><option value="">Toutes les communes</option></select>
     <select id="sort" aria-label="Trier">
       <option value="note">Mieux notés</option>
+      <option value="near">Plus proche de moi</option>
       <option value="prix">Moins chers</option>
       <option value="nom">A → Z</option>
       <option value="new">Derniers ajoutés</option>
     </select>
     <div id="payf" role="group" aria-label="Paiement"><span>Paiement :</span><button type="button" data-pay="carte" aria-pressed="false">Carte acceptée</button></div>
     <div id="livf" role="group" aria-label="Livraison"><span>Livraison :</span></div>
+    <div id="openf" role="group" aria-label="Horaires"><span>Horaires :</span><button type="button" aria-pressed="false">Ouvert maintenant</button></div>
     <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
     </div>
   </div>
@@ -111,6 +113,10 @@
           <label>Manger sur place ?<select id="f_place"><option value="?">Je sais pas</option><option value="oui">Oui, on peut</option><option value="non">Non, à emporter</option></select></label>
           <label>Tu recommandes ?<select id="f_reco"><option value="oui">Oui</option><option value="bof">Bof, ça passe</option><option value="non">Non</option></select></label>
         </div>
+        <fieldset id="fh"><legend>Horaires <small>(ex. 12:00-23:00 · vide = je sais pas · « fermé »)</small></legend>
+          <label>Lun<input inputmode="text" maxlength="40" placeholder="12:00-23:00"></label><label>Mar<input maxlength="40" placeholder="12:00-23:00"></label><label>Mer<input maxlength="40" placeholder="12:00-23:00"></label><label>Jeu<input maxlength="40" placeholder="12:00-23:00"></label><label>Ven<input maxlength="40" placeholder="12:00-23:00"></label><label>Sam<input maxlength="40" placeholder="12:00-23:00"></label><label>Dim<input maxlength="40" placeholder="12:00-23:00"></label>
+          <button type="button" id="fhcopy">Mettre les horaires de lundi partout</button>
+        </fieldset>
         <label>Ce qu'il faut prendre<input id="f_menu" maxlength="160"></label>
         <label>Ton avis<textarea id="f_com" maxlength="300"></textarea></label>
       </div>

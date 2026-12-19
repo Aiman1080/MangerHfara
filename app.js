@@ -42,6 +42,19 @@ const priceNum=p=>{const m=String(p||'').match(/\d+([.,]\d+)?/);return m?parseFl
 const noteNum=n=>{const v=parseFloat(String(n??'').replace(',','.'));return isNaN(v)?null:Math.min(10,Math.max(0,v))};
 const comName=cp=>COMMUNES[cp]||(cp?cp:'');
 
+const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const hm=s=>{const m=/^(\d{1,2})[:h](\d{2})$/.exec(s.trim());return m&&+m[1]<=24&&+m[2]<60?+m[1]*60+ +m[2]:null};
+const slots=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.split('-').map(hm)).filter(x=>x.length===2&&x[0]!=null&&x[1]!=null);
+const hOf=r=>Array.isArray(r.horaires)&&r.horaires.length===7&&r.horaires.some(Boolean)?r.horaires:null;
+function openNow(r,d){const h=hOf(r);if(!h)return null;d=d||new Date();const t=(d.getDay()+6)%7,y=(t+6)%7,m=d.getHours()*60+d.getMinutes();
+  if(slots(h[t]).some(([o,c])=>c>o?m>=o&&m<c:m>=o))return true;return slots(h[y]).some(([o,c])=>c<=o&&m<c)}
+const hTxt=s=>slots(s).map(([o,c])=>[o,c].map(v=>String(Math.floor(v/60)%24).padStart(2,'0')+':'+String(v%60).padStart(2,'0')).join(' – ')).join(', ')||'Fermé';
+let here=null,openf=false;
+const geoOf=x=>x&&x.geo&&isFinite(x.geo.lat)&&isFinite(x.geo.lng)?x.geo:null;
+const km=(a,b)=>{const R=6371,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,s=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+const distOf=r=>{if(!here)return null;const ds=[geoOf(r),...(Array.isArray(r.autres)?r.autres.map(geoOf):[])].filter(Boolean).map(g=>km(here,g));return ds.length?Math.min(...ds):null};
+const kmTxt=d=>d<1?Math.round(d*1000/50)*50+' m':(d<10?d.toFixed(1).replace('.',','):Math.round(d))+' km';
+async function geocode(a,cp){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=be&q='+encodeURIComponent(a+(cp&&!a.includes(cp)?', '+cp:'')),{signal:c.signal})).json();clearTimeout(t);return j[0]?{lat:+(+j[0].lat).toFixed(6),lng:+(+j[0].lon).toFixed(6)}:null}catch(e){return null}}
 const allAdr=r=>[{adresse:r.adresse,cp:r.cp},...(Array.isArray(r.autres)?r.autres:[])].filter(x=>x&&(x.adresse||x.cp));
 const cpOf=t=>{const m=String(t||'').match(/\b([1-9]\d{3})\b/);return m?m[1]:''};
 function xrow(v,c){const d=document.createElement('div');d.className='xr';d.innerHTML='<input class="xa" maxlength="120" placeholder="Autre adresse : rue, numéro" aria-label="Autre adresse"><input class="xc" inputmode="numeric" maxlength="4" placeholder="CP *" aria-label="Code postal de cette adresse"><button type="button" aria-label="Retirer cette adresse">×</button>';const a=d.querySelector('.xa'),k=d.querySelector('.xc');a.value=v||'';k.value=c||cpOf(v);a.oninput=()=>{const m=cpOf(a.value);if(m&&!k.dataset.t)k.value=m};k.oninput=()=>{k.dataset.t=k.value?'1':''};if(c)k.dataset.t='1';d.querySelector('button').onclick=()=>d.remove();$('extra').append(d);return d}
@@ -67,17 +80,17 @@ function drawCats(){
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
-  l.sort((a,b)=>(s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
-  $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
+  $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   if(!l.length){$('list').innerHTML=`<div class="empty">${rows.length?'Rien pour ce filtre.':'Aucune adresse pour l’instant.'}<br><button type="button" id="${rows.length?'reset':'add2'}">${rows.length?'Tout afficher':'Ajouter la première'}</button></div>`;return}
   $('list').innerHTML=l.map(r=>{
     const n=avgOf(r),av=avisOf(r),nc=nCount(r),mc=r.main&&CM[r.main]?r.main:(r.cats||[]).find(c=>CM[c]),rest=(r.cats||[]).filter(c=>CM[c]&&c!==mc).length;
     const myA=av.find(a=>same(a.nom,myName())),myN=myA?noteNum(myA.note):null;const tx=av.filter(a=>a.txt),one=tx.find(a=>same(a.nom,myName()))||tx[tx.length-1];
     return `<article class="r${myA?' mine':''}" data-det="${esc(r.id)}">${myA?'<span class="done"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Déjà noté</span>':''}
-      <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}</div></div>
+      <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}${distOf(r)!=null?' · <b class="dist">'+kmTxt(distOf(r))+'</b>':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
-      <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}</div>
+      <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}${openNow(r)===true?'<span class="topen">Ouvert</span>':openNow(r)===false?'<span class="tclosed">Fermé</span>':''}</div>
       ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1?'Voir le détail · '+av.length+' avis':'Voir le détail'}</button>
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}"${myA?' class="rated"':''}>${myA?'Ta note '+(myN!=null?esc(String(myN).replace('.',',')):'?'):'Noter'}</button></div>
@@ -87,11 +100,12 @@ function draw(){
 function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=ALL.filter(c=>fsel.has(c.id)&&c.id!=='autre');$('newcat').hidden=!fsel.has('autre');$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
 
 function openForm(r){
+  if(r&&!isAdmin()){toast('Seul Aiman peut modifier une fiche');return}
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
   $('trs').innerHTML='';const av0=r?avisOf(r):[];if(av0.length)av0.forEach(a=>trow(a.nom,a.note));else trow(myName(),'');$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
-  $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();
+  $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
 
@@ -110,9 +124,14 @@ async function save(e){
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
   const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:nm,note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{})}});
   const old=rows.find(x=>x.id===editing);
+  const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
+  if(hbad){$('err').textContent='Horaires : écris par exemple 12:00-23:00, ou 12:00-14:30, 18:00-22:00, ou laisse vide.';$('opt').open=true;return}
   const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,place:$('f_place').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
+  if(hv.some(Boolean))d.horaires=hv;
   const id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   $('save').disabled=true;
+  const og=old&&old.adresse===adr&&old.cp===cp?geoOf(old):null;d.geo=og||await geocode(adr,cp);if(!d.geo)delete d.geo;
+  for(const x of d.autres){const p=(Array.isArray(old?.autres)?old.autres:[]).find(o=>o.adresse===x.adresse&&o.cp===x.cp);const g=geoOf(p)||await geocode(x.adresse,x.cp);if(g)x.geo=g}
   try{await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
   catch(err){$('err').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
   finally{$('save').disabled=false}
@@ -152,7 +171,8 @@ function onReps(list){reps=list;const mine=myNotifs();if(repsInit){mine.filter(x
 async function sendReply(to,txt){const me=myName();if(!me){$('hello').showModal();return false}txt=txt.trim().slice(0,300);if(!txt||!db)return false;
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{await db.doc('reps/'+id).set({r:detId,to,par:me,txt,ts:Date.now()});return true}catch(e){toast('Réponse pas envoyée, réessaie');return false}}
 
-function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
+const isAdmin=()=>same(myName(),'Aiman');
+function openDet(r){if(!r)return;detId=r.id;$('dedit').hidden=!isAdmin();const av=avisOf(r),g=avgOf(r),me=myName(),ad=allAdr(r);
   $('dtitle').textContent=r.nom;
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   $('dbody').innerHTML=`
@@ -161,6 +181,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')}</div>
     ${facts?`<div class="facts">${facts}</div>`:''}
     ${livOf(r).length?`<div class="liv"><span>Livraison :</span>${livOf(r).map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener" style="background:${p.c};color:${p.t}">${p.n}</a>`).join('')}</div>`:''}
+    ${hOf(r)?`<div class="hrs"><div class="gol">Horaires ${openNow(r)?'<span class="topen">Ouvert maintenant</span>':'<span class="tclosed">Fermé maintenant</span>'}</div>${hOf(r).map((s,i)=>`<div class="hr${i===(new Date().getDay()+6)%7?' today':''}"><span>${JOURS[i]}</span><span>${esc(hTxt(s))}</span></div>`).join('')}</div>`:''}
     ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
@@ -268,8 +289,14 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
   c.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();e.preventDefault();moved=false}},true);
 }
 $('cats').addEventListener('click',e=>{if(e.target.closest('#catmore')){$('catdlg').showModal();return}const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
-['q','com','sort','amb'].forEach(i=>$(i).addEventListener('input',draw));
-$('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs='';drawLivf();pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));drawCats();draw()}if(e.target.id==='add2')openForm()});
+['q','com','amb'].forEach(i=>$(i).addEventListener('input',draw));
+let lastSort='note';$('sort').addEventListener('input',()=>{const s=$('sort').value;if(s!=='near'){lastSort=s;draw();return}
+  if(here){draw();return}if(!navigator.geolocation){toast('Ton téléphone ne donne pas ta position');$('sort').value=lastSort;return}
+  toast('On cherche où t’es…');navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};toast('Trié du plus proche au plus loin');draw()},()=>{toast('Position refusée. Autorise la localisation pour HFARAA.');$('sort').value=lastSort;draw()},{enableHighAccuracy:false,timeout:10000,maximumAge:300000})});
+$('fhcopy').addEventListener('click',()=>{const a=[...document.querySelectorAll('#fh input')];a.forEach(x=>x.value=a[0].value)});
+$('openf').addEventListener('click',()=>{openf=!openf;$('openf').querySelector('button').setAttribute('aria-pressed',openf);draw()});
+setInterval(()=>{if(!document.hidden)draw()},60000);
+$('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
