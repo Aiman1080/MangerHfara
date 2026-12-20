@@ -183,6 +183,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   $('dbody').innerHTML=`
     <div class="dnote">${g!=null?`<b>${esc(String(g).replace('.',','))}</b><span>/10 · ${nCount(r)} avis</span>`:'<span>Pas encore noté</span>'}</div>
+    ${hOf(r)?`<button type="button" class="hbtn" data-hgo><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Horaires · <b class="${openNow(r)?'on':'off'}">${openNow(r)?'Ouvert':'Fermé'}</b><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
     <div class="dsec">${ad.map(x=>`<div class="dadr">${esc(x.adresse||comName(x.cp))}</div>`).join('')||'<div class="dadr">Adresse à compléter</div>'}</div>
     <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')}</div>
     ${facts?`<div class="facts">${facts}</div>`:''}
@@ -202,6 +203,7 @@ $('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
 async function share(r){if(!r)return;const a=allAdr(r)[0]||{},adr=(a.adresse||'')+(a.cp&&!String(a.adresse||'').includes(a.cp)?', '+a.cp+' '+comName(a.cp):'');if(!adr.trim())return toast('Pas d’adresse pour ce resto');
   if(navigator.share){try{await navigator.share({text:adr});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(adr);toast('Adresse copiée')}catch(e){window.open('https://wa.me/?text='+encodeURIComponent(adr),'_blank','noopener')}}
+$('dbody').addEventListener('click',e=>{if(e.target.closest('[data-hgo]')){const h=$('dbody').querySelector('.hrs');if(h){h.scrollIntoView({behavior:'smooth',block:'start'});h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash')}}});
 $('dshare').onclick=()=>share(rows.find(x=>x.id===detId));
 $('dedit').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openForm(r)};
 $('drate').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openRate(r)};

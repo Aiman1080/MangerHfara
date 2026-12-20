@@ -438,3 +438,10 @@ body.fopen #fab{display:none!important}
 
 #dshare{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:inherit;display:grid;place-items:center;margin-left:auto}
 .dhead h3{flex:1}
+
+.hbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;margin:6px 0 2px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.hbtn b.on{color:var(--acc2)}.hbtn b.off{color:var(--mute)}
+.hrs{scroll-margin-top:12px}
+.hrs.flash{animation:hflash 1.2s ease-out}
+@keyframes hflash{0%{background:color-mix(in srgb,var(--acc) 25%,transparent)}100%{background:transparent}}
+#dtitle:focus{outline:none}

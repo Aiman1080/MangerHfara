@@ -57,7 +57,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 ## Horaires, distance et droits
 
-- `hOf(r)` lit `horaires` (sinon null = inconnu), `openNow(r)` dit ouvert / fermé / inconnu (gère les plages qui passent minuit). Pastille « Ouvert » / « Fermé » sur la carte, liste des horaires dans la fiche, filtre `openf` (bouton dans `#openf`). La page se redessine chaque minute.
+- `hOf(r)` lit `horaires` (sinon null = inconnu), `openNow(r)` dit ouvert / fermé / inconnu (gère les plages qui passent minuit). Pastille « Ouvert » / « Fermé » sur la carte, liste des horaires en bas de la fiche (sous les avis), avec en haut un bouton « Horaires · Ouvert/Fermé » (`data-hgo`) qui y fait descendre, filtre `openf` (bouton dans `#openf`). La page se redessine chaque minute.
 - Tri « Plus proche de moi » (`sort=near`) : demande la position du téléphone (`here`), `distOf(r)` = distance à l'adresse la plus proche (principale ou `autres`), affichée sur la carte.
 - `save()` calcule `geo` avec Nominatim (OpenStreetMap) quand l'adresse est nouvelle ou a changé ; si ça échoue, pas de `geo`.
 - Les horaires de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
