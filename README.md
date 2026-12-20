@@ -31,7 +31,7 @@ Pensée à 90 % pour le téléphone.
 | `config.js` | Adresse de la base Firebase (`firebaseUrl`) |
 | `database.rules.json` | Règles de sécurité à coller dans Firebase |
 | `hot-reload.js` | Remet les champs remplis après une mise à jour de la page (sert seulement dans Claude) |
-| `assets/logo.jpg` | Le logo |
+| `assets/icon.svg` | Le logo (fourchette + HFARAA), aussi en PNG pour l’icône de l’appli (`icon-*.png`, `favicon-*.png`) |
 | `CLAUDE.md` | Notes techniques pour Claude (ou un autre développeur) qui reprend le code |
 
 ## Où sont enregistrées les adresses

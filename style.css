@@ -459,3 +459,7 @@ body.fopen #fab{display:none!important}
 .why{background:color-mix(in srgb,var(--acc) 14%,transparent);border:2px solid var(--acc);border-radius:14px;padding:10px 12px;font-weight:700;margin:6px 0}
 
 .anonh{font-size:13px;color:var(--mute);margin:8px 0 0}
+
+/* Logo = icône de l’appli (fourchette + HFARAA) */
+.logo .lg{aspect-ratio:1;width:clamp(64px,10vw,84px);object-fit:contain;transform:none;border:0;border-radius:22%;box-shadow:0 4px 14px var(--sh)}
+@media (max-width:700px){.logo .lg{width:52px;border:0;border-radius:22%}}
