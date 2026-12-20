@@ -457,3 +457,5 @@ body.fopen #fab{display:none!important}
 @media (max-width:700px){.topen,.tclosed{font-size:12px}}
 
 .why{background:color-mix(in srgb,var(--acc) 14%,transparent);border:2px solid var(--acc);border-radius:14px;padding:10px 12px;font-weight:700;margin:6px 0}
+
+.anonh{font-size:13px;color:var(--mute);margin:8px 0 0}

@@ -63,7 +63,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 - Les horaires de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
 - Tout le monde peut modifier une fiche, mais seul le compte Aiman (`isAdmin()`) peut changer ou retirer les notes des autres dans « Qui a testé ? ». Pour les autres, ces lignes sont verrouillées (`trow(nm, nt, lock)`), et `save()` remet les notes des autres telles qu'elles étaient. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
-- Notes anonymes : case « Noter en anonyme » dans Noter (`#r_anon`) → `anon: true` dans l'avis. `dispName(a)` affiche « Anonyme » pour tout le monde, « Toi (anonyme) » pour l'auteur, et « Anonyme (Prénom) » pour le compte Aiman. Le vrai prénom reste dans la base (pour reconnaître l'auteur) et n'apparaît pas dans la recherche. Les enregistrements du formulaire gardent `anon` (`keepAv`).
+- Mode anonyme : réglage du compte (case `#a_anon` dans `#acct`) → `anon: true` dans `users/<slug>`. Toutes les notes et tous les avis de cette personne sont alors anonymes (`isAnon(a)` = `users[].anon` ou ancien `a.anon`). `dispName(a)` affiche « Anonyme » pour tout le monde, « Toi (anonyme) » pour l'auteur, et « Anonyme (Prénom) » pour le compte Aiman. Le vrai prénom reste dans la base (pour reconnaître l'auteur) et n'apparaît pas dans la recherche. Les enregistrements du formulaire gardent `anon` (`keepAv`).
 
 ## Réponses et notifications
 

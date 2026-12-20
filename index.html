@@ -169,6 +169,7 @@
   <div class="pb"><button type="button" class="main" id="a_mine">Voir mes notes</button><button type="button" id="a_inst">Installer l’appli</button></div>
   <div class="thl">Thème</div>
   <div id="thm" role="group" aria-label="Thème"></div>
+  <label class="anonchk"><input type="checkbox" id="a_anon"><span><b>Mode anonyme</b><small>Tes notes et tes avis s’affichent « Anonyme » pour les autres. Seul Aiman voit que c’est toi.</small></span></label>
   <label class="acc">Changer de compte<input id="a_nom" type="text" maxlength="30" placeholder="Un autre prénom"></label>
   <p class="err" id="a_err"></p>
   <div class="pb"><button type="button" id="a_close">Fermer</button><button type="button" id="a_ok">Changer</button></div>
@@ -223,7 +224,7 @@
   <input id="r_rng" type="range" min="0" max="10" step="0.5" value="8" aria-label="Ta note sur 10">
   <div class="qk" id="r_qk"></div>
   <label class="acc">Ton avis <span>(facultatif)</span><textarea id="r_txt" maxlength="300" rows="3" placeholder="Ex : Sauce de fou, mais faut attendre 20 min"></textarea></label>
-  <label class="anonchk"><input type="checkbox" id="r_anon"><span><b>Noter en anonyme</b><small>Les autres verront « Anonyme » à la place de ton blaze.</small></span></label>
+  <p class="anonh" id="r_anonh" hidden>Tu es en mode anonyme : ta note et ton avis s’affichent « Anonyme ». Change ça dans ton compte.</p>
   <p id="rerr" style="color:var(--warn);font-weight:500"></p>
   <div class="pb"><button type="button" id="rcancel">Annuler</button><button type="button" class="main" id="rsave">Enregistrer ma note</button></div>
 </div></dialog>

@@ -71,7 +71,9 @@ const setMyName=n=>{try{if(n)localStorage.setItem('hfaraa-nom',n)}catch(e){}};
 const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
 const canon=n=>{n=String(n||'').trim().replace(/\s+/g,' ').slice(0,30);if(!n)return '';const u=users.find(x=>same(x.nom,n));if(u)return String(u.nom).trim();const k=(typeof knownNames==='function'?knownNames():[]).find(x=>same(x,n));return k||n};
 const slug=n=>String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x';
-const dispName=a=>{const me=myName();if(a&&a.anon){if(typeof isAdmin==='function'&&isAdmin()&&!same(a.nom,me))return 'Anonyme ('+(a.nom||'?')+')';return same(a.nom,me)?'Toi (anonyme)':'Anonyme'}return same(a&&a.nom,me)?'Toi':((a&&a.nom)||'?')};
+const userAnon=n=>users.some(u=>same(u.nom,n)&&u.anon===true);
+const isAnon=a=>!!a&&(a.anon===true||userAnon(a.nom));
+const dispName=a=>{const me=myName();if(isAnon(a)){if(typeof isAdmin==='function'&&isAdmin()&&!same(a.nom,me))return 'Anonyme ('+(a.nom||'?')+')';return same(a.nom,me)?'Toi (anonyme)':'Anonyme'}return same(a&&a.nom,me)?'Toi':((a&&a.nom)||'?')};
 const keepAv=a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{}),...(a.anon?{anon:true}:{})});
 const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me))};
 function trow(nm,nt,lock){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>{d.remove();$('addtr').hidden=false};if(lock){d.classList.add('lock');d.querySelectorAll('input').forEach(x=>{x.readOnly=true;x.tabIndex=-1});d.querySelector('button').hidden=true}$('trs').append(d);return d}
@@ -88,7 +90,7 @@ function drawCats(){
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(a.anon&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(isAnon(a)&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   $('fapply').textContent=l.length?'Voir '+(l.length>1?'les '+l.length+' adresses':'l’adresse'):'Aucune adresse';
@@ -115,7 +117,7 @@ function openForm(r){
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
-  $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&a.anon?'Anonyme':a.nom,a.note,lk(a));if(a.anon&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
+  $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&isAnon(a)?'Anonyme':a.nom,a.note,lk(a));if(isAnon(a)&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
@@ -197,7 +199,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
-    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">A juste mis une note</p>'}${thread(r.id,a.nom).map(x=>`<div class="rep"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(a.anon?'Anonyme':a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
+    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">A juste mis une note</p>'}${thread(r.id,a.nom).map(x=>`<div class="rep"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(isAnon(a)?'Anonyme':a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
     ${hOf(r)?`<div class="hrs"><div class="gol">Horaires ${openNow(r)?'<span class="topen">Ouvert maintenant</span>':'<span class="tclosed">Fermé maintenant</span>'}</div>${hOf(r).map((s,i)=>`<div class="hr${i===(new Date().getDay()+6)%7?' today':''}"><span>${JOURS[i]}</span><span>${esc(hTxt(s))}</span></div>`).join('')}</div>`:''}`;
   {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
@@ -228,7 +230,7 @@ $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').valu
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
 function openRate(r){if(needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(r)))return;rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
   $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
-  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anon').checked=!!(mine&&mine.anon);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
+  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anonh').hidden=!userAnon(me);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
 $('r_txt').addEventListener('focus',()=>setTimeout(()=>$('rsave').scrollIntoView({block:'nearest'}),350));
@@ -236,8 +238,8 @@ $('rsave').onclick=async()=>{
   const nm=canon(myName());if(!nm){$('rate').close();needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(rows.find(x=>x.id===rateId)));return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
   const r=rows.find(x=>x.id===rateId);if(!r)return;
-  const av=avisOf(r).map(keepAv);const anon=$('r_anon').checked;const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
-  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt;if(anon)av[i].anon=true;else delete av[i].anon}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{}),...(anon?{anon:true}:{})});
+  const av=avisOf(r).map(keepAv);const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
+  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt;delete av[i].anon}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{})});
   if(!myName())login(nm);$('rsave').disabled=true;
   try{const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
   catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
@@ -258,7 +260,7 @@ async function login(n){
   n=String(n||'').trim().slice(0,30);if(!n)return false;
   n=canon(n);
   setMyName(n);drawMe();drawCats();draw();
-  try{if(db){const id=slug(n),old=users.find(u=>u.id===id);await db.doc('users/'+id).set({nom:n,depuis:old?.depuis||Date.now(),vu:Date.now()})}}catch(e){}
+  try{if(db){const id=slug(n),old=users.find(u=>u.id===id);await db.doc('users/'+id).set({nom:n,depuis:old?.depuis||Date.now(),vu:Date.now(),...(old&&old.anon?{anon:true}:{})})}}catch(e){}
   return true;
 }
 function drawMe(){const me=myName();$('mei').textContent=me?me[0].toUpperCase():'?';$('me').classList.toggle('anon',!me);$('me').setAttribute('aria-label',me?'Mon compte : '+me:'Créer mon compte')}
@@ -280,7 +282,10 @@ $('hinst').addEventListener('click',()=>{openInstall()});
 $('hello').addEventListener('cancel',e=>{if(!myName())e.preventDefault()});
 function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello').showModal();return}
   const n=rows.filter(isMine).length;$('a_title').textContent='Salut '+me;$('a_info').textContent=n?`Tu as noté ${n} adresse${n>1?'s':''}. Sur un autre téléphone, mets le même blaze pour retrouver tes notes.`:'Tu n’as encore rien noté. Touche « Noter » sur une adresse.';
-  $('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
+  $('a_anon').checked=userAnon(me);$('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
+$('a_anon').addEventListener('change',async()=>{const me=myName(),on=$('a_anon').checked;if(!me||!db)return;const id=slug(me),old=users.find(u=>u.id===id)||users.find(u=>same(u.nom,me));
+  try{await db.doc('users/'+(old?old.id:id)).set({nom:old?old.nom:me,depuis:old?.depuis||Date.now(),vu:Date.now(),...(on?{anon:true}:{})});const u=users.find(x=>same(x.nom,me));if(u){if(on)u.anon=true;else delete u.anon}else users.push({id,nom:me,...(on?{anon:true}:{})});draw();toast(on?'Mode anonyme activé : tes notes et avis affichent « Anonyme »':'Mode anonyme désactivé')}
+  catch(e){$('a_anon').checked=!on;toast('Impossible de changer le mode anonyme')}});
 $('me').addEventListener('click',openAcct);
 $('bell').addEventListener('click',openNotifs);
 $('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;$('catdlg').close();drawCats();draw()});$('mclose').addEventListener('click',()=>$('catdlg').close());
