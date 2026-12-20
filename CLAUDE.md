@@ -21,6 +21,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - `openForm(r)` ouvre le formulaire et `save(e)` le valide puis l'enregistre avec `db.doc('restos/'+id).set(d)`.
 - `openRate(r)` ouvre la note rapide, qui fait `update({avis})`. Une personne est reconnue par son prénom, sans tenir compte des majuscules.
 - Cartes courtes : nom, note, tous les types (main event en premier, avec ★), drapeaux Cash only / Pas sur place / Livraison, un seul avis (le sien sinon le dernier). Si l’utilisateur a déjà noté : seulement le bouton « ✓ Ta note X » (pas de contour ni de pastille). Un appui sur la carte (`data-det`) ouvre la fiche `openDet(r)` (`#det`), qui contient tout le détail et les boutons Modifier / Noter / Y aller.
+- `share(r)` (bouton `#dshare` dans la fiche) : partage natif du téléphone (`navigator.share`) avec le lien `?r=<id>`, sinon copie du lien, sinon WhatsApp.
 - `openGo(r, k)` ouvre les liens d'itinéraire pour l'adresse `k`, et en tête les applis de livraison du resto (`#godel`).
 - Filtres sur téléphone : `#sels` devient une fenêtre qui monte du bas (`openF(true/false)`, fond `#fback`, boutons `#fclear` « Tout effacer » et `#fapply` « Voir les N adresses »). Sur ordinateur, `#sels` reste une barre (`display:contents`).
 - Filtre paiement : `pay` ('' | 'carte'), un seul bouton « Carte acceptée » dans `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.

@@ -435,3 +435,6 @@ dialog:not([open]){display:none}
 }
 @keyframes fup{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
 body.fopen #fab{display:none!important}
+
+#dshare{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:inherit;display:grid;place-items:center;margin-left:auto}
+.dhead h3{flex:1}
