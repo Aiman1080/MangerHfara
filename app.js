@@ -108,7 +108,10 @@ function draw(){
 
 function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data-fc="${c.id}" aria-pressed="${fsel.has(c.id)}" style="${fsel.has(c.id)?'background:'+c.c:''}">${esc(c.n)}</button>`).join('');if(!fsel.has(fmain))fmain='';const sel=ALL.filter(c=>fsel.has(c.id)&&c.id!=='autre');$('newcat').hidden=!fsel.has('autre');$('mainw').hidden=sel.length<1;$('fmain').innerHTML=sel.map(c=>`<button type="button" data-fm="${c.id}" aria-pressed="${fmain===c.id}">${fmain===c.id?'★ ':''}${esc(c.n)}</button>`).join('')}
 
+let afterLogin=null;
+function needAccount(why,then){if(myName())return false;afterLogin=then||null;$('h_why').textContent=why;$('h_why').hidden=false;$('h_err').textContent='';['det','rate','dlg','acct'].forEach(i=>{if($(i).open)$(i).close()});$('hello').showModal();setTimeout(()=>$('h_nom').focus(),50);return true}
 function openForm(r){
+  if(needAccount('Crée ton compte pour ajouter ou modifier une adresse : c’est juste ton blaze, sans mot de passe.',()=>openForm(r)))return;
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
@@ -177,7 +180,7 @@ function openNotifs(){const me=myName(),l=myNotifs(),vu=lastSeen();
 async function pushNotif(x){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const r=rows.find(y=>y.id===x.r),title=x.par+' t’a répondu',body=(r?r.nom+' : ':'')+x.txt;
   const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification(title,{body,icon:'assets/icon-192.png',tag:x.id,data:{r:x.r}});else new Notification(title,{body,icon:'assets/icon-192.png'})}catch(e){}}
 function onReps(list){reps=list;const mine=myNotifs();if(repsInit){mine.filter(x=>!seenIds.has(x.id)).forEach(pushNotif)}mine.forEach(x=>seenIds.add(x.id));repsInit=true;drawBell();draw();if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}}
-async function sendReply(to,txt){const me=myName();if(!me){$('hello').showModal();return false}txt=txt.trim().slice(0,300);if(!txt||!db)return false;
+async function sendReply(to,txt){const me=myName();if(!me){needAccount('Crée ton compte pour répondre aux avis : c’est juste ton blaze, sans mot de passe.');return false}txt=txt.trim().slice(0,300);if(!txt||!db)return false;
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{await db.doc('reps/'+id).set({r:detId,to,par:me,txt,ts:Date.now()});return true}catch(e){toast('Réponse pas envoyée, réessaie');return false}}
 
 const isAdmin=()=>same(myName(),'Aiman');
@@ -199,7 +202,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
   {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
 $('dclose').onclick=()=>$('det').close();
-$('dbody').addEventListener('click',async e=>{const b=e.target.closest('[data-rto]');if(b){const f=[...$('dbody').querySelectorAll('[data-rf]')].find(x=>x.dataset.rf===b.dataset.rto);if(f){f.hidden=!f.hidden;if(!f.hidden)f.querySelector('textarea').focus()}return}
+$('dbody').addEventListener('click',async e=>{const b=e.target.closest('[data-rto]');if(b){const rid=detId;if(needAccount('Crée ton compte pour répondre aux avis : c’est juste ton blaze, sans mot de passe.',()=>openDet(rows.find(x=>x.id===rid))))return;const f=[...$('dbody').querySelectorAll('[data-rf]')].find(x=>x.dataset.rf===b.dataset.rto);if(f){f.hidden=!f.hidden;if(!f.hidden)f.querySelector('textarea').focus()}return}
   const s=e.target.closest('[data-rsend]');if(s){const f=s.closest('.rform'),t=f.querySelector('textarea');s.disabled=true;if(await sendReply(s.dataset.rsend,t.value)){t.value='';toast('Réponse envoyée')}s.disabled=false;return}
   const d=e.target.closest('[data-rdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sûr ?';setTimeout(()=>{d.dataset.sure='';d.textContent='×'},3000);return}try{await db.doc('reps/'+d.dataset.rdel).delete()}catch(err){toast('Suppression impossible')}}});
 $('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
@@ -223,14 +226,14 @@ const rv=v=>String(v).replace('.',',');
 $('r_qk').innerHTML=[2,3,4,5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
 $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').value=b.dataset.v;$('r_val').textContent=rv(b.dataset.v)}};
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
-function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
+function openRate(r){if(needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(r)))return;rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
   $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
   $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anon').checked=!!(mine&&mine.anon);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
 $('r_txt').addEventListener('focus',()=>setTimeout(()=>$('rsave').scrollIntoView({block:'nearest'}),350));
 $('rsave').onclick=async()=>{
-  const nm=canon(myName()||$('r_nom').value);if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
+  const nm=canon(myName());if(!nm){$('rate').close();needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(rows.find(x=>x.id===rateId)));return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
   const r=rows.find(x=>x.id===rateId);if(!r)return;
   const av=avisOf(r).map(keepAv);const anon=$('r_anon').checked;const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
@@ -272,7 +275,7 @@ async function checkName(n,inp,errEl){n=String(n||'').trim().slice(0,30);if(!n)r
   const near=nearName(n);
   if(near){if(await askWho('Tu es « '+near+' » ?','Il y a déjà « '+near+' » dans la bande. C’est toi ?','Non, je suis nouveau'))return near;return n}
   return n}
-$('hok').addEventListener('click',async()=>{$('h_err').textContent='';const t=$('h_nom').value.trim();if(!t){$('h_err').textContent='Mets ton blaze pour garder tes notes.';$('h_nom').focus();return}const n=await checkName(t,'h_nom',$('h_err'));if(!n)return;await login(n);try{localStorage.setItem('hfaraa-hello','1')}catch(e){}$('hello').close();toast('Salut '+myName()+' !')});
+$('hok').addEventListener('click',async()=>{$('h_err').textContent='';const t=$('h_nom').value.trim();if(!t){$('h_err').textContent='Mets ton blaze pour garder tes notes.';$('h_nom').focus();return}const n=await checkName(t,'h_nom',$('h_err'));if(!n)return;await login(n);try{localStorage.setItem('hfaraa-hello','1')}catch(e){}$('hello').close();$('h_why').hidden=true;toast('Salut '+myName()+' !');const f=afterLogin;afterLogin=null;if(f)setTimeout(f,200)});
 $('hinst').addEventListener('click',()=>{openInstall()});
 $('hello').addEventListener('cancel',e=>{if(!myName())e.preventDefault()});
 function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello').showModal();return}
