@@ -63,6 +63,8 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 - Les horaires de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
 - Tout le monde peut modifier une fiche, mais seul le compte Aiman (`isAdmin()`) peut changer ou retirer les notes des autres dans « Qui a testé ? ». Pour les autres, ces lignes sont verrouillées (`trow(nm, nt, lock)`), et `save()` remet les notes des autres telles qu'elles étaient. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
+- Notes anonymes : case « Noter en anonyme » dans Noter (`#r_anon`) → `anon: true` dans l'avis. `dispName(a)` affiche « Anonyme » pour tout le monde, « Toi (anonyme) » pour l'auteur, et « Anonyme (Prénom) » pour le compte Aiman. Le vrai prénom reste dans la base (pour reconnaître l'auteur) et n'apparaît pas dans la recherche. Les enregistrements du formulaire gardent `anon` (`keepAv`).
+
 ## Réponses et notifications
 
 - Collection `reps/<id>` : `{ r: idResto, to: auteurDeLAvis, par: auteurDeLaReponse, txt (≤300), ts }`. `thread(r, to)` donne le fil d'un avis. Un auteur peut supprimer sa réponse (`data-rdel`).
@@ -73,6 +75,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 - Il n'y a pas de mot de passe. Le « compte » est le blaze stocké dans `localStorage` (`hfaraa-nom`), enregistré aussi dans la collection `users/<slug>` (`{nom, depuis, vu}`) pour proposer les prénoms existants.
 - Plus de liste des blazes à l'écran (on ne peut plus devenir quelqu'un d'autre en un appui). À la connexion, `checkName()` : si le blaze existe déjà (sans tenir compte des majuscules) → fenêtre `#who` « Un compte « X » existe déjà. C'est bien toi ? » (Oui / Changer de nom) ; si un blaze proche existe (`nearName`, 1 ou 2 lettres de différence, accents ignorés) → « Tu es « X » ? » (Oui / Non, je suis nouveau).
+- Majuscules : « Aiman », « aiman » et « AIMAN » sont le même compte partout. `canon(n)` donne l'orthographe officielle (celle de `users`, sinon celle déjà vue dans les avis) ; elle est utilisée à la connexion, quand on note, dans le formulaire (les doublons comme « Aiman » + « aiman » sont fusionnés) et au démarrage (un vieux « aiman » enregistré sur le téléphone devient « Aiman »).
 - `login(n)` réutilise l'orthographe d'un prénom déjà connu (`same()` ne tient pas compte des majuscules). `isMine(r)` dit si l'utilisateur a noté le resto. Le filtre « À découvrir » (`disc`, bouton `#discbtn`) montre les restos pas encore notés par l'utilisateur ; il s'exclut avec « Mes notes ». Le filtre « Mes notes » est un booléen `mine`, séparé des types (bouton `#minebtn` à droite du compteur), et il se combine avec un type.
 - La fenêtre `#hello` est l'écran d'inscription, montré tant qu'il n'y a pas de blaze. `#acct` est la fenêtre du compte, ouverte par le bouton `#me` de l'en-tête.
 - Limite assumée : n'importe qui peut prendre le blaze de quelqu'un d'autre. C'est une appli entre potes.

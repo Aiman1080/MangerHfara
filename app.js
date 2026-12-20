@@ -69,7 +69,10 @@ const nCount=r=>avisOf(r).filter(a=>noteNum(a.note)!=null).length;
 const myName=()=>{try{return localStorage.getItem('hfaraa-nom')||''}catch(e){return ''}};
 const setMyName=n=>{try{if(n)localStorage.setItem('hfaraa-nom',n)}catch(e){}};
 const same=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+const canon=n=>{n=String(n||'').trim().replace(/\s+/g,' ').slice(0,30);if(!n)return '';const u=users.find(x=>same(x.nom,n));if(u)return String(u.nom).trim();const k=(typeof knownNames==='function'?knownNames():[]).find(x=>same(x,n));return k||n};
 const slug=n=>String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'x';
+const dispName=a=>{const me=myName();if(a&&a.anon){if(typeof isAdmin==='function'&&isAdmin()&&!same(a.nom,me))return 'Anonyme ('+(a.nom||'?')+')';return same(a.nom,me)?'Toi (anonyme)':'Anonyme'}return same(a&&a.nom,me)?'Toi':((a&&a.nom)||'?')};
+const keepAv=a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{}),...(a.anon?{anon:true}:{})});
 const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me))};
 function trow(nm,nt,lock){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>{d.remove();$('addtr').hidden=false};if(lock){d.classList.add('lock');d.querySelectorAll('input').forEach(x=>{x.readOnly=true;x.tabIndex=-1});d.querySelector('button').hidden=true}$('trs').append(d);return d}
 function drawCats(){
@@ -85,7 +88,7 @@ function drawCats(){
 
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>a.nom+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(a.anon&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
   l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   $('fapply').textContent=l.length?'Voir '+(l.length>1?'les '+l.length+' adresses':'l’adresse'):'Aucune adresse';
@@ -97,7 +100,7 @@ function draw(){
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}${distOf(r)!=null?' · <b class="dist">'+kmTxt(distOf(r))+'</b>':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}${openNow(r)===true?'<span class="topen">Ouvert</span>':openNow(r)===false?'<span class="tclosed">Fermé</span>':''}</div>
-      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(same(one.nom,myName())?'Toi':(one.nom||'?'))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
+      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(dispName(one))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1?'Voir les '+av.length+' avis et notes':av.length?'Voir l’avis et la fiche':'Voir la fiche'}<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}"${myA?' class="rated"':''}>${myA?'<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> Ta note '+(myN!=null?esc(String(myN).replace('.',',')):'?'):'Noter'}</button></div>
     </article>`}).join('');
@@ -109,7 +112,7 @@ function openForm(r){
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
-  $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>trow(a.nom,a.note,lk(a)));else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
+  $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&a.anon?'Anonyme':a.nom,a.note,lk(a));if(a.anon&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
@@ -127,9 +130,9 @@ async function save(e){
   const trs=[...$('trs').querySelectorAll('.tr')].map(d=>({n:d.querySelector('.tn'),v:d.querySelector('.tv')})).filter(t=>t.n.value.trim()||t.v.value.trim());
   let tbad=false;trs.forEach(t=>{const vv=t.v.value.trim(),b=vv&&parseFloat(vv.replace(",","."))>10||vv&&noteNum(vv)==null||(vv&&!/^\d+([.,]\d)?$/.test(vv));t.v.classList.toggle('bad',!!b);if(b)tbad=true});
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
-  const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:nm,note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{})}}).filter(a=>a.nom&&(a.note!=null||a.txt));
+  const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:canon(nm),note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{}),...(o&&o.anon?{anon:true}:{})}}).filter(a=>a.nom&&(a.note!=null||a.txt)).filter((a,i,all)=>!all.slice(i+1).some(b=>same(b.nom,a.nom)));
   const old=rows.find(x=>x.id===editing);
-  if(editing&&!isAdmin()){const me=myName(),own=avis.find(a=>same(a.nom,me));const keep=oldAv.filter(a=>!same(a.nom,me)).map(a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{})}));avis.length=0;avis.push(...keep);if(own)avis.push(own)}
+  if(editing&&!isAdmin()){const me=myName(),own=avis.find(a=>same(a.nom,me));const keep=oldAv.filter(a=>!same(a.nom,me)).map(keepAv);avis.length=0;avis.push(...keep);if(own)avis.push(own)}
   const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
   if(hbad){$('err').textContent='Horaires : écris par exemple 12:00-23:00, ou 12:00-14:30, 18:00-22:00, ou laisse vide.';$('opt').open=true;return}
   const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,place:$('f_place').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
@@ -191,7 +194,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
-    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">A juste mis une note</p>'}${thread(r.id,a.nom).map(x=>`<div class="rep"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
+    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">A juste mis une note</p>'}${thread(r.id,a.nom).map(x=>`<div class="rep"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(a.anon?'Anonyme':a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
     ${hOf(r)?`<div class="hrs"><div class="gol">Horaires ${openNow(r)?'<span class="topen">Ouvert maintenant</span>':'<span class="tclosed">Fermé maintenant</span>'}</div>${hOf(r).map((s,i)=>`<div class="hr${i===(new Date().getDay()+6)%7?' today':''}"><span>${JOURS[i]}</span><span>${esc(hTxt(s))}</span></div>`).join('')}</div>`:''}`;
   {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
@@ -211,7 +214,7 @@ $('dgo').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openGo
 function openAvis(r){if(!r)return;const av=avisOf(r),g=avgOf(r),me=myName();
   $('avtitle').textContent='Avis sur '+r.nom;$('avinfo').textContent=g!=null?`Note générale : ${String(g).replace('.',',')}/10 · ${nCount(r)} avis`:'Pas encore de note.';
   const sorted=[...av].sort((a,b)=>(!!b.txt)-(!!a.txt));
-  $('avlist').innerHTML=sorted.map(a=>`<li><div class="avh"><b>${esc(same(a.nom,me)?'Toi':(a.nom||'?'))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">Pas d’avis écrit</p>'}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>';
+  $('avlist').innerHTML=sorted.map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">Pas d’avis écrit</p>'}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>';
   $('avrate').onclick=()=>{$('avd').close();openRate(r)};$('avd').showModal()}
 $('avclose').onclick=()=>$('avd').close();
 $('avd').addEventListener('click',e=>{if(e.target.id==='avd')$('avd').close()});
@@ -220,18 +223,18 @@ const rv=v=>String(v).replace('.',',');
 $('r_qk').innerHTML=[2,3,4,5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="button" data-v="${v}">${rv(v)}</button>`).join('');
 $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').value=b.dataset.v;$('r_val').textContent=rv(b.dataset.v)}};
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
-function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&a.nom.toLowerCase()===me.toLowerCase());
+function openRate(r){rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
   $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
-  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
+  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anon').checked=!!(mine&&mine.anon);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
 $('r_txt').addEventListener('focus',()=>setTimeout(()=>$('rsave').scrollIntoView({block:'nearest'}),350));
 $('rsave').onclick=async()=>{
-  const nm=(myName()||$('r_nom').value).trim();if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
+  const nm=canon(myName()||$('r_nom').value);if(!nm){$('rerr').textContent='Mets ton prénom pour que ta note compte.';$('r_nom').focus();return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
   const r=rows.find(x=>x.id===rateId);if(!r)return;
-  const av=avisOf(r).map(a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{})}));const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>a.nom.toLowerCase()===nm.toLowerCase());const val=parseFloat($('r_rng').value);
-  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{})});
+  const av=avisOf(r).map(keepAv);const anon=$('r_anon').checked;const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
+  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt;if(anon)av[i].anon=true;else delete av[i].anon}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{}),...(anon?{anon:true}:{})});
   if(!myName())login(nm);$('rsave').disabled=true;
   try{const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
   catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
@@ -250,7 +253,7 @@ $('iok').addEventListener('click',()=>$('install').close());
 $('clink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(LINK);toast('Lien copié')}catch(e){toast(LINK)}});
 async function login(n){
   n=String(n||'').trim().slice(0,30);if(!n)return false;
-  const ex=users.find(u=>same(u.nom,n));if(ex)n=ex.nom;
+  n=canon(n);
   setMyName(n);drawMe();drawCats();draw();
   try{if(db){const id=slug(n),old=users.find(u=>u.id===id);await db.doc('users/'+id).set({nom:n,depuis:old?.depuis||Date.now(),vu:Date.now()})}}catch(e){}
   return true;
@@ -394,7 +397,7 @@ const timer=setTimeout(()=>{if(!rows.length)$('info').textContent='Les adresses 
   if(!db){clearTimeout(timer);$('info').textContent='Ouvre cette page connecté à Claude pour voir les adresses.';return}
   db.collection('cats').onSnapshot(s=>{custom=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,n:String(x.n||'').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#57534e'}}).filter(c=>c.n&&!CATS.some(b=>b.id===c.id)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));rebuild();drawCats();draw();if($('dlg').open)drawFcats()},()=>{});
   db.collection('reps').onSnapshot(s=>onReps(s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x&&x.r&&x.to&&x.par&&x.txt).map(x=>({...x,txt:String(x.txt).slice(0,300),ts:+x.ts||0}))),()=>{});
-  db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u&&u.nom);drawUsers()},()=>{});
+  db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u&&u.nom);{const me=myName(),c=me&&canon(me);if(c&&c!==me){setMyName(c);drawMe();draw()}}drawUsers()},()=>{});
   db.collection('restos').onSnapshot(s=>{clearTimeout(timer);rows=s.docs.map(d=>({id:d.id,...d.data()}));drawCats();draw();drawUsers();drawBell();if(pr&&!openDet.done){const r=rows.find(x=>x.id===pr);if(r){openDet.done=1;openDet(r)}}if($('det').open){const r=rows.find(x=>x.id===detId);if(r)openDet(r)}},()=>{clearTimeout(timer);$('info').textContent='Impossible de charger les adresses.'});
 })();
 })();
