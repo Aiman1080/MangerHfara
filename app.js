@@ -199,10 +199,9 @@ $('dbody').addEventListener('click',async e=>{const b=e.target.closest('[data-rt
   const s=e.target.closest('[data-rsend]');if(s){const f=s.closest('.rform'),t=f.querySelector('textarea');s.disabled=true;if(await sendReply(s.dataset.rsend,t.value)){t.value='';toast('Réponse envoyée')}s.disabled=false;return}
   const d=e.target.closest('[data-rdel]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Sûr ?';setTimeout(()=>{d.dataset.sure='';d.textContent='×'},3000);return}try{await db.doc('reps/'+d.dataset.rdel).delete()}catch(err){toast('Suppression impossible')}}});
 $('det').addEventListener('click',e=>{if(e.target.id==='det')$('det').close()});
-async function share(r){if(!r)return;const url=location.origin+location.pathname+'?r='+encodeURIComponent(r.id),g=avgOf(r);
-  const text=r.nom+(g!=null?' · '+String(g).replace('.',',')+'/10':'')+(comName(r.cp)?' · '+comName(r.cp):'')+' — trouvé sur HFARAA. On y va ?';
-  if(navigator.share){try{await navigator.share({title:r.nom+' · HFARAA',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+' '+url);toast('Lien copié : colle-le sur WhatsApp')}catch(e){window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank','noopener')}}
+async function share(r){if(!r)return;const a=allAdr(r)[0]||{},adr=(a.adresse||'')+(a.cp&&!String(a.adresse||'').includes(a.cp)?', '+a.cp+' '+comName(a.cp):'');if(!adr.trim())return toast('Pas d’adresse pour ce resto');
+  if(navigator.share){try{await navigator.share({text:adr});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(adr);toast('Adresse copiée')}catch(e){window.open('https://wa.me/?text='+encodeURIComponent(adr),'_blank','noopener')}}
 $('dshare').onclick=()=>share(rows.find(x=>x.id===detId));
 $('dedit').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openForm(r)};
 $('drate').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openRate(r)};
