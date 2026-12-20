@@ -153,10 +153,14 @@
     <li><span><b>Ajoute tes adresses</b>Obligatoire : nom, adresse, code postal, ambiance et type de graille. Tout le monde peut donner sa note avec « Noter ».</span></li>
   </ol>
   <label class="acc">Ton blaze <span>(pas de mot de passe, juste ton prénom)</span><input id="h_nom" type="text" maxlength="30" autocomplete="nickname" placeholder="Ex : Aiman"></label>
-  <div class="ulist" id="h_users"></div>
   <p class="err" id="h_err"></p>
   <p class="tip">Astuce : installe HFARAA sur ton téléphone pour l’ouvrir comme une appli.</p>
   <div class="pb"><button type="button" id="hinst">Installer sur mon tél</button><button type="button" class="main" id="hok">C’est parti</button></div>
+</div></dialog>
+<dialog id="who" class="pop"><div class="pin">
+  <h3 id="w_title">Ce blaze existe déjà</h3>
+  <p id="w_msg"></p>
+  <div class="pb"><button type="button" id="w_no">Changer de nom</button><button type="button" class="main" id="w_yes">Oui, c’est moi</button></div>
 </div></dialog>
 <dialog id="acct" class="pop"><div class="pin">
   <h3 id="a_title">Ton compte</h3>
@@ -165,7 +169,6 @@
   <div class="thl">Thème</div>
   <div id="thm" role="group" aria-label="Thème"></div>
   <label class="acc">Changer de compte<input id="a_nom" type="text" maxlength="30" placeholder="Un autre prénom"></label>
-  <div class="ulist" id="a_users"></div>
   <p class="err" id="a_err"></p>
   <div class="pb"><button type="button" id="a_close">Fermer</button><button type="button" id="a_ok">Changer</button></div>
 </div></dialog>

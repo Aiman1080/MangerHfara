@@ -256,15 +256,20 @@ async function login(n){
   return true;
 }
 function drawMe(){const me=myName();$('mei').textContent=me?me[0].toUpperCase():'?';$('me').classList.toggle('anon',!me);$('me').setAttribute('aria-label',me?'Mon compte : '+me:'Créer mon compte')}
-function drawUsers(){
-  const me=myName(),names=[];[...users.map(u=>u.nom),...rows.flatMap(r=>avisOf(r).map(a=>a.nom))].forEach(n=>{n=String(n||'').trim();if(n&&n.length<=30&&!names.some(x=>same(x,n)))names.push(n)});
-  const sorted=names.sort((a,b)=>a.localeCompare(b,'fr')).map(nom=>({nom}));
-  const html=(sel)=>sorted.map(u=>`<button type="button" data-u="${esc(u.nom)}" aria-pressed="${same(u.nom,sel)}">${esc(u.nom)}</button>`).join('');
-  $('h_users').innerHTML=html($('h_nom').value);$('a_users').innerHTML=html(me).replace('aria-pressed="true"','aria-pressed="true" disabled');
-}
-['h_users','a_users'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const inp=id==='h_users'?'h_nom':'a_nom';$(inp).value=b.dataset.u;drawUsers()}));
-$('h_nom').addEventListener('input',drawUsers);
-$('hok').addEventListener('click',async()=>{const n=$('h_nom').value.trim();if(!n){$('h_err').textContent='Mets ton blaze pour garder tes notes.';$('h_nom').focus();return}await login(n);try{localStorage.setItem('hfaraa-hello','1')}catch(e){}$('hello').close();toast('Salut '+myName()+' !')});
+function knownNames(){const names=[];[...users.map(u=>u.nom),...rows.flatMap(r=>avisOf(r).map(a=>a.nom))].forEach(n=>{n=String(n||'').trim();if(n&&n.length<=30&&!names.some(x=>same(x,n)))names.push(n)});return names}
+function drawUsers(){}
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function nearName(n){const a=norm(n);if(a.length<3)return null;let best=null,bd=9;for(const k of knownNames()){const b=norm(k);if(!b)continue;const d=lev(a,b),lim=Math.max(a.length,b.length)>=7?2:1;if(d<=lim&&d<bd){best=k;bd=d}}return best}
+function askWho(title,msg,no){return new Promise(res=>{$('w_title').textContent=title;$('w_msg').textContent=msg;$('w_no').textContent=no;const done=v=>{$('w_yes').onclick=$('w_no').onclick=null;$('who').onclose=null;if($('who').open)$('who').close();res(v)};$('w_yes').onclick=()=>done(true);$('w_no').onclick=()=>done(false);$('who').onclose=()=>done(false);$('who').showModal()})}
+// Vérifie le blaze tapé. Renvoie le blaze à utiliser, ou null s'il faut en choisir un autre.
+async function checkName(n,inp,errEl){n=String(n||'').trim().slice(0,30);if(!n)return null;if(same(n,myName()))return myName();
+  const ex=knownNames().find(k=>same(k,n));
+  if(ex){if(await askWho('Ce blaze existe déjà','Un compte « '+ex+' » existe déjà. C’est bien toi ?','Changer de nom'))return ex;errEl.textContent='Choisis un autre blaze (ajoute une initiale, par exemple).';$(inp).focus();$(inp).select();return null}
+  const near=nearName(n);
+  if(near){if(await askWho('Tu es « '+near+' » ?','Il y a déjà « '+near+' » dans la bande. C’est toi ?','Non, je suis nouveau'))return near;return n}
+  return n}
+$('hok').addEventListener('click',async()=>{$('h_err').textContent='';const t=$('h_nom').value.trim();if(!t){$('h_err').textContent='Mets ton blaze pour garder tes notes.';$('h_nom').focus();return}const n=await checkName(t,'h_nom',$('h_err'));if(!n)return;await login(n);try{localStorage.setItem('hfaraa-hello','1')}catch(e){}$('hello').close();toast('Salut '+myName()+' !')});
 $('hinst').addEventListener('click',()=>{openInstall()});
 $('hello').addEventListener('cancel',e=>{if(!myName())e.preventDefault()});
 function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello').showModal();return}
@@ -283,7 +288,7 @@ $('discbtn').addEventListener('click',()=>{disc=!disc;if(disc)mine=false;drawCat
 $('a_close').addEventListener('click',()=>$('acct').close());
 $('a_inst').addEventListener('click',()=>{$('acct').close();openInstall()});
 $('a_mine').addEventListener('click',()=>{mine=true;disc=false;$('acct').close();drawCats();draw();scrollTo({top:0,behavior:'smooth'})});
-$('a_ok').addEventListener('click',async()=>{const n=$('a_nom').value.trim();if(!n){$('a_err').textContent='Écris ou choisis un blaze.';return}await login(n);$('acct').close();toast('Tu es maintenant '+myName())});
+$('a_ok').addEventListener('click',async()=>{$('a_err').textContent='';const t=$('a_nom').value.trim();if(!t){$('a_err').textContent='Écris ton blaze.';return}const n=await checkName(t,'a_nom',$('a_err'));if(!n)return;await login(n);$('acct').close();toast('Tu es maintenant '+myName())});
 drawMe();
 if(!myName())$('hello').showModal();
 for(const d of ['install','acct'])$(d).addEventListener('click',e=>{if(e.target.id===d)$(d).close()});
