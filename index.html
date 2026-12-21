@@ -7,7 +7,7 @@
 <meta name="claude:search" content="HFARAA : guide de bonnes adresses de snacks et restos à Bruxelles, partagé entre amis. On filtre en un tap par type (burger, pizza, kapsalon, tacos, hot-dog, sandwich, pâtes, grillades…), par commune, par ambiance (classe ou avec madame, ou entre potes), par prix ou par note, et on peut ajouter ou reclasser une adresse. Une fenêtre d’accueil explique l’appli et comment l’installer sur l’écran d’accueil d’un iPhone ou d’un Android. Thème jour clair et thème nuit sombre au choix, accent vert, style street-food, « Y aller » propose Google Maps, Waze, Plans, Citymapper ou Uber. Comme un mini TheFork ou un carnet d'adresses collaboratif.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612211711">
+<link rel="stylesheet" href="style.css?v=202612212218">
 <link rel="icon" id="favsvg" href="assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png?v=2" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" id="appleicon" href="assets/icons/vert-180.png?v=3">
@@ -29,6 +29,7 @@
     </div>
     <div class="hb">
       <button id="bell" type="button" aria-label="Notifications" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b id="belln" hidden></b></button>
+      <button id="world" type="button" aria-pressed="false" aria-label="Mode monde : adresses hors Bruxelles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span id="worldt">Monde</span></button>
       <button id="me" type="button" aria-label="Mon compte"><span id="mei">?</span></button>
       <button id="mode" type="button" aria-label="Changer de thème"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="currentColor"/></svg><span id="modet" class="lb">Mode nuit</span></button>
       <button id="inst" type="button" aria-label="Installer l’appli"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lb">Installer l’appli</span></button>
@@ -61,8 +62,8 @@
     <div id="payf" role="group" aria-label="Paiement"><span>Paiement :</span><button type="button" data-pay="carte" aria-pressed="false">Carte acceptée</button></div>
     <div id="livf" role="group" aria-label="Livraison"><span>Livraison :</span></div>
     <div id="openf" role="group" aria-label="Horaires"><span>Horaires :</span><button type="button" aria-pressed="false">Ouvert maintenant</button></div>
-    <span class="fl">Ambiance</span>
-    <select id="amb" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
+    <span class="fl bxonly">Ambiance</span>
+    <select id="amb" class="bxonly" aria-label="Ambiance"><option value="">Toutes les ambiances</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option></select>
     <div class="ffoot"><button type="button" id="fclear">Tout effacer</button><button type="button" id="fapply" class="main">Voir les adresses</button></div>
     </div>
     <div id="fback" hidden></div>
@@ -71,7 +72,8 @@
 
 <main>
   <div class="infobar"><p id="info">Chargement des adresses…</p><span class="mb"><button id="discbtn" type="button" aria-pressed="false" hidden>À découvrir <b id="discn">0</b></button><button id="minebtn" type="button" aria-pressed="false" hidden>Mes notes <b id="minen">0</b></button></span></div>
-  <div id="list"></div>
+  <div id="wbanner" class="wbanner" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>Mode Monde</b> · les adresses hors Bruxelles, juste les infos et « Y aller ».</span><button type="button" id="wback">Retour Bruxelles</button></div>
+<div id="list"></div>
 </main>
 <button id="fab" type="button" aria-label="Ajouter une adresse"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Ajouter</span></button>
 
@@ -81,12 +83,13 @@
     <div class="req">
       <label class="acwrap"><span>Nom du resto <em>*</em></span><span class="acrow"><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="acl" aria-expanded="false"><button type="button" id="acgo" class="acgo" hidden>Chercher</button></span><small class="achint">Tape le nom puis « Chercher » : on trouve l’adresse, les horaires et le numéro pour toi.</small><div id="acl" class="acl" role="listbox" hidden></div></label><p id="acmsg" class="acmsg" hidden></p>
       <label><span>Adresse <em>*</em></span><input id="f_adr" maxlength="120" placeholder="Rue, numéro, code postal"></label>
-      <div class="two">
+      <div class="two wonly"><label><span>Pays <em>*</em></span><select id="f_pays"><option value="">Choisis…</option></select></label><label><span>Ville</span><input id="f_ville" maxlength="60" placeholder="Ex : Paris"></label></div>
+      <div class="two bxonly">
         <label><span>Code postal <em>*</em></span><input id="f_cp" inputmode="numeric" maxlength="4" placeholder="1080"></label>
         <label><span>Ambiance <em>*</em></span><select id="f_amb"><option value="">Choisis…</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option><option value="deux">Les deux</option></select></label>
       </div>
-      <div id="extra"></div>
-      <button id="addadr" type="button">+ Autre adresse (même resto)</button>
+      <div id="extra" class="bxonly"></div>
+      <button id="addadr" class="bxonly" type="button">+ Autre adresse (même resto)</button>
       <div>
         <div class="lbl">C'est quoi comme graille ? <em>*</em> <span>(plusieurs choix possibles)</span></div>
         <div id="fcats"></div>
@@ -100,11 +103,11 @@
         </div>
       </div>
     </div>
-    <div class="testers">
+    <div class="testers bxonly">
       <div class="lbl">Dispo en livraison sur <span>(facultatif)</span></div>
       <div id="fliv"></div>
     </div>
-    <div class="testers">
+    <div class="testers bxonly">
       <div class="lbl">Qui a testé ? <span>(facultatif, chacun met sa note)</span></div>
       <div id="trs"></div>
       <p id="trlock" hidden>Tu peux changer seulement ta note. Les notes des autres, c’est eux (ou Aiman).</p>
@@ -120,14 +123,14 @@
         <div class="two">
           <label>Paiement par carte ?<select id="f_cash"><option value="?">Je sais pas</option><option value="non">Oui, carte acceptée</option><option value="oui">Non, cash seulement</option></select></label>
           <label>Manger sur place ?<select id="f_place"><option value="?">Je sais pas</option><option value="oui">Oui, on peut</option><option value="non">Non, à emporter</option></select></label>
-          <label>Tu recommandes ?<select id="f_reco"><option value="oui">Oui</option><option value="bof">Bof, ça passe</option><option value="non">Non</option></select></label>
+          <label class="bxonly">Tu recommandes ?<select id="f_reco"><option value="oui">Oui</option><option value="bof">Bof, ça passe</option><option value="non">Non</option></select></label>
         </div>
         <fieldset id="fh"><legend>Horaires <small>(ex. 12:00-23:00 · vide = je sais pas · « fermé »)</small></legend>
           <label>Lun<input inputmode="text" maxlength="40" placeholder="12:00-23:00"></label><label>Mar<input maxlength="40" placeholder="12:00-23:00"></label><label>Mer<input maxlength="40" placeholder="12:00-23:00"></label><label>Jeu<input maxlength="40" placeholder="12:00-23:00"></label><label>Ven<input maxlength="40" placeholder="12:00-23:00"></label><label>Sam<input maxlength="40" placeholder="12:00-23:00"></label><label>Dim<input maxlength="40" placeholder="12:00-23:00"></label>
           <button type="button" id="fhcopy">Mettre les horaires de lundi partout</button>
         </fieldset>
         <label>Ce qu'il faut prendre<input id="f_menu" maxlength="160"></label>
-        <label>Ton avis<textarea id="f_com" maxlength="300"></textarea></label>
+        <label class="bxonly">Ton avis<textarea id="f_com" maxlength="300"></textarea></label>
       </div>
     </details>
     <p id="err"></p>
@@ -237,7 +240,7 @@
 <dialog id="mapdlg" aria-labelledby="maptitle"><div class="maphead"><h2 id="maptitle">La carte <small id="mapn"></small></h2><button type="button" id="mapme" class="mapme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Où je suis</button><button type="button" id="mapx" class="mapx" aria-label="Fermer la carte">×</button></div><div id="map"><p class="mapload">Chargement de la carte…</p></div><div id="gmap" hidden></div><p class="mapnote">Seulement les adresses qui passent tes filtres. Appuie sur un point pour voir le resto.</p></dialog>
 <dialog id="phdlg" aria-label="Photo"><div class="phtop"><span id="phwho"></span><span id="phcount"></span><button type="button" id="phx" aria-label="Fermer">×</button></div><div class="phbox"><p id="phload">Chargement…</p><img id="phimg" alt="Photo de l’avis"><button type="button" id="phprev" class="phnav" aria-label="Photo précédente">‹</button><button type="button" id="phnext" class="phnav nx" aria-label="Photo suivante">›</button></div></dialog>
 <script src="config.js"></script>
-<script src="app.js?v=202612211711"></script>
+<script src="app.js?v=202612212218"></script>
 <script type="module" src="hot-reload.js"></script>
 
 </body>

@@ -38,6 +38,13 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - Firebase supprime les tableaux vides (`autres: []` disparaît), d'où les `Array.isArray(...)` dans le code.
 - `localDb()` est la base de remplacement en `localStorage`, utilisée hors de Claude quand il n'y a pas de Firebase.
 
+## Mode Monde (adresses hors Bruxelles)
+
+- Bouton planète `#world` dans l'en-tête (texte « Monde » / « Bruxelles » sur ordinateur, icône seule sur téléphone) → `setWorld(on)`. Choix gardé dans localStorage `hfaraa-zone` (`bx|monde`). Bandeau `#wbanner` avec « Retour Bruxelles » (`#wback`).
+- Collection séparée `monde/<id>` (id `w…`) : `{nom, adresse, ville, pays (ISO2 majuscules), cats, main, prix, cash, place, menu, tel (avec +indicatif, `wTel`), horaires, geo, par, ts}`. **Pas de notes ni d'avis** (la règle Firebase refuse `avis`).
+- État : `bxRows` (restos), `wRows` (monde), `rows` pointe vers la liste active ; `body.world` masque tout ce qui a la classe `.bxonly` (ambiance, code postal, autres adresses, livraison, « Qui a testé ? », reco, avis) et montre `.wonly` (Pays `#f_pays` + Ville `#f_ville`). « Mes notes », « À découvrir », filtre livraison et tri « Mieux notés » sont cachés (tri par défaut « Derniers ajoutés »).
+- Le menu `#com` devient « Tous les pays » (`cName()` = nom du pays en français via `Intl.DisplayNames`). Cartes : nom, ville · pays · prix, types, drapeaux, ouvert/fermé, « Y aller » + « Voir la fiche ». Fiche sans note ni avis ni bouton Noter. `saveW()` enregistre (géocodage mondial `geocodeW`). La recherche d'adresse (Google / Nominatim) n'est plus limitée à la Belgique et remplit pays + ville. La carte montre les adresses du monde et cadre sur toutes.
+
 ## Données : collection `restos`, un document par resto
 
 ```js
@@ -98,7 +105,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 ## Firebase (version GitHub Pages)
 
-- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*`, `cats/*`, `reps/*`, `quota/*` (compteur Google, +1 seulement, max 25) et `photos/*` (JPEG base64 < 600 000 caractères) seulement, avec une validation minimale. Il n'y a pas d'authentification.
+- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*`, `cats/*`, `reps/*`, `monde/*` (nom, adresse, pays ISO2, cats, sans avis), `quota/*` (compteur Google, +1 seulement, max 25) et `photos/*` (JPEG base64 < 600 000 caractères) seulement, avec une validation minimale. Il n'y a pas d'authentification.
 - Ne jamais mettre de données (prénoms, avis) dans le dépôt : elles vont dans Firebase.
 
 ## Base de données dans Claude
