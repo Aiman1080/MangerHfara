@@ -487,8 +487,6 @@ body.fopen #fab{display:none!important}
 
 /* Thème Miami (néon, coucher de soleil) */
 :root[data-tint=miami]{color-scheme:dark;--bg:#12041f;--card:#1f0a33;--ink:#fff0fa;--mute:#c9a3d6;--head:#12041f;--line:#3d1659;--chip:#2a0e44;--sh:#00000099;--warn:#ff5f6d;--acc:#ff2e88;--on:#2a0016;--acc2:#2de2e6;--accd:#b0125c;--g1:#ff8a3d;--g2:#ff2e88}
-:root[data-tint=miami] body{background:linear-gradient(180deg,#2b0a45 0,#12041f 420px) no-repeat,#12041f}
-:root[data-tint=miami] header{background:linear-gradient(180deg,#ff8a3d 0%,#ff2e88 45%,#7b2ff7 100%);border-bottom:0}
 :root[data-tint=miami] header .logo span{color:#fff!important;text-shadow:0 1px 2px #7b2ff7}
 :root[data-tint=miami] header h1{text-shadow:0 2px 0 #7b2ff7}
 :root[data-tint=miami] header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;background:repeating-linear-gradient(0deg,#2de2e655 0 2px,transparent 2px 12px),repeating-linear-gradient(90deg,#2de2e633 0 2px,transparent 2px 36px);-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000)}
@@ -500,7 +498,7 @@ body.fopen #fab{display:none!important}
 .note:not(.none),.cat[aria-pressed=true],.act .go,#fab,#add,#save,#me,.pb .main,.steps li::before,#fmain button[aria-pressed=true],#gopick button[aria-pressed=true],.ulist button[aria-pressed=true],#ftog b,.acgo{background-image:var(--grad)!important;border-color:transparent!important}
 .logo svg.lg{display:block;height:auto}
 /* Cyberpunk */
-:root[data-tint=cyber] header{border-bottom:2px solid #fcee0a;background:var(--bg)}
+:root[data-tint=cyber] header{border-bottom:2px solid #fcee0a;background:transparent}
 :root[data-tint=cyber] header h1{text-shadow:2px 0 #ff003c,-2px 0 #00f0ff}
 :root[data-tint=cyber] header .logo span{color:#00f0ff!important}
 :root[data-tint=cyber] .r{box-shadow:0 0 0 1px #00f0ff22,0 10px 26px -16px #00f0ff66;border-radius:4px 22px 4px 22px}
@@ -552,3 +550,22 @@ body.fopen #mapfab{display:none!important}
 .leaflet-container{font-family:Rubik,system-ui,sans-serif}
 
 .mapnight .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+
+/* Miami : dégradé partout + palmiers, flamants, soleil (dessins maison) */
+:root[data-tint=miami] body{background:#7b2ff7}
+:root[data-tint=miami] body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#ff8a3d 0%,#ff2e88 45%,#7b2ff7 100%)}
+:root[data-tint=miami] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Cdefs%3E%3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe27a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ff5fa2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx=%22100%22 cy=%22100%22 r=%2290%22 fill=%22url(%23s)%22/%3E%3Cg fill=%22%23ff2e88%22%3E%3Crect x=%220%22 y=%22118%22 width=%22200%22 height=%226%22/%3E%3Crect x=%220%22 y=%22138%22 width=%22200%22 height=%228%22/%3E%3Crect x=%220%22 y=%22160%22 width=%22200%22 height=%2210%22/%3E%3Crect x=%220%22 y=%22182%22 width=%22200%22 height=%2212%22/%3E%3C/g%3E%3C/svg%3E") right 8% top 22% / min(34vw,260px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 220 340%22%3E%3Cg fill=%22%233b0a57%22%3E%3Cpath d=%22M104 340c-2-60 2-120 22-190l9 3c-18 68-21 128-19 187z%22/%3E%3Cpath d=%22M130 152c-26-30-66-40-110-22 40-6 74 6 100 30z%22/%3E%3Cpath d=%22M130 152c-14-42-46-66-92-70 40 14 64 38 82 76z%22/%3E%3Cpath d=%22M130 152c8-44 38-70 82-76-38 18-60 44-72 80z%22/%3E%3Cpath d=%22M130 152c34-20 70-18 90 6-30-12-56-10-84 4z%22/%3E%3Cpath d=%22M130 152c-30 4-58 24-70 60 18-26 42-44 74-52z%22/%3E%3Cpath d=%22M130 152c26 6 46 28 52 60-12-26-30-44-56-52z%22/%3E%3Ccircle cx=%22126%22 cy=%22160%22 r=%226%22/%3E%3Ccircle cx=%22138%22 cy=%22162%22 r=%225%22/%3E%3C/g%3E%3C/svg%3E") left -30px bottom -10px / min(46vw,300px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 220 340%22%3E%3Cg transform=%22translate(220 0) scale(-1 1)%22 fill=%22%233b0a57%22%3E%3Cpath d=%22M104 340c-2-60 2-120 22-190l9 3c-18 68-21 128-19 187z%22/%3E%3Cpath d=%22M130 152c-26-30-66-40-110-22 40-6 74 6 100 30z%22/%3E%3Cpath d=%22M130 152c-14-42-46-66-92-70 40 14 64 38 82 76z%22/%3E%3Cpath d=%22M130 152c8-44 38-70 82-76-38 18-60 44-72 80z%22/%3E%3Cpath d=%22M130 152c34-20 70-18 90 6-30-12-56-10-84 4z%22/%3E%3Cpath d=%22M130 152c-30 4-58 24-70 60 18-26 42-44 74-52z%22/%3E%3Cpath d=%22M130 152c26 6 46 28 52 60-12-26-30-44-56-52z%22/%3E%3Ccircle cx=%22126%22 cy=%22160%22 r=%226%22/%3E%3Ccircle cx=%22138%22 cy=%22162%22 r=%225%22/%3E%3C/g%3E%3C/svg%3E") right -40px bottom -20px / min(38vw,250px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 220%22%3E%3Cg fill=%22%233b0a57%22%3E%3Cpath d=%22M30 100c0-22 22-34 44-30 18 3 30 16 28 32-2 18-22 28-44 26-16-1-28-12-28-28z%22/%3E%3Cpath d=%22M78 74c-6-16-10-34-4-50 4-12 16-18 26-12 6 4 6 12 0 16-6 4-12 0-14 6-4 10 0 26 6 40z%22/%3E%3Cpath d=%22M104 14c6 2 12 8 12 16l-6-4c-2-4-4-6-8-6z%22/%3E%3Cpath d=%22M60 126l4 0 2 92h-4z%22/%3E%3Cpath d=%22M64 160l22 14-2 4-22-12z%22/%3E%3C/g%3E%3C/svg%3E") left min(30vw,250px) bottom 0 / min(16vw,110px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 220%22%3E%3Cg transform=%22translate(120 0) scale(-1 1)%22 fill=%22%233b0a57%22%3E%3Cpath d=%22M30 100c0-22 22-34 44-30 18 3 30 16 28 32-2 18-22 28-44 26-16-1-28-12-28-28z%22/%3E%3Cpath d=%22M78 74c-6-16-10-34-4-50 4-12 16-18 26-12 6 4 6 12 0 16-6 4-12 0-14 6-4 10 0 26 6 40z%22/%3E%3Cpath d=%22M104 14c6 2 12 8 12 16l-6-4c-2-4-4-6-8-6z%22/%3E%3Cpath d=%22M60 126l4 0 2 92h-4z%22/%3E%3Cpath d=%22M64 160l22 14-2 4-22-12z%22/%3E%3C/g%3E%3C/svg%3E") right min(26vw,220px) bottom 10px / min(13vw,90px) no-repeat}
+:root[data-tint=miami] header{background:transparent;border-bottom:0}
+:root[data-tint=miami] header::after{display:none}
+:root[data-tint=miami] #bar{background:#2a0a4466;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom-color:#ffffff22}
+:root[data-tint=miami] #catw.cl::before{background:linear-gradient(90deg,#ff2e8899,transparent)}:root[data-tint=miami] #catw.cr::after{background:linear-gradient(270deg,#ff2e8899,transparent)}
+:root[data-tint=miami] .infobar #info,:root[data-tint=miami] header p{color:#fff}
+:root[data-tint=miami] .r{background:#1f0a33c7;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* Cyberpunk : fond noir + halos néon sur tout l'écran */
+:root[data-tint=cyber] body{background:#050506}
+:root[data-tint=cyber] body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(60% 45% at 0% 0%,#fcee0a5c,transparent 70%),radial-gradient(55% 50% at 100% 40%,#ff003c52,transparent 70%),radial-gradient(70% 55% at 15% 100%,#00f0ff55,transparent 70%),#050506}
+:root[data-tint=cyber] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(0deg,#00f0ff0d 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,#fcee0a0a 0 1px,transparent 1px 34px)}
+:root[data-tint=cyber] #bar{background:#05050699;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+:root[data-tint=cyber] #catw.cl::before{background:linear-gradient(90deg,#050506cc,transparent)}:root[data-tint=cyber] #catw.cr::after{background:linear-gradient(270deg,#050506cc,transparent)}
+:root[data-tint=cyber] .r{background:#121216d9}
