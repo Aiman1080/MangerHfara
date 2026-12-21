@@ -567,3 +567,22 @@ body.fopen #mapfab{display:none!important}
 :root[data-tint=cyber] #bar{background:#05050699;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 :root[data-tint=cyber] #catw.cl::before{background:linear-gradient(90deg,#050506cc,transparent)}:root[data-tint=cyber] #catw.cr::after{background:linear-gradient(270deg,#050506cc,transparent)}
 :root[data-tint=cyber] .r{background:#121216d9}
+
+/* Choix de carte + Google Maps */
+#map[hidden],#gmap[hidden]{display:none!important}
+#gmap{flex:1;min-height:0}
+#mapdlg{position:relative}
+.mapchoose{position:absolute;inset:calc(66px + env(safe-area-inset-top)) 0 0 0;z-index:1000;display:grid;align-content:center;gap:12px;padding:24px;background:var(--card);text-align:center}
+.mapchoose[hidden]{display:none}
+.mapchoose h3{margin:0;font-size:22px}.mapchoose p{margin:0 0 6px;color:var(--mute)}
+.mapchoose button{display:grid;gap:2px;width:min(360px,100%);margin:0 auto;padding:14px 18px;min-height:64px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:left}
+.mapchoose button b{font-size:17px}.mapchoose button span{font-size:13px;color:var(--mute)}
+.mapchoose button[data-mapchoice=google]{border-color:transparent;background:var(--acc);background-image:var(--grad);color:var(--on)}.mapchoose button[data-mapchoice=google] span{color:inherit;opacity:.8}
+.mapsw{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px;min-height:36px;font-weight:700;font-size:13px}
+@media (max-width:420px){.maphead h2 small{display:none}.mapme{padding:0 12px}}
+#gmap .gm-style .gm-style-iw-c{background:var(--card);color:var(--ink);border-radius:18px;padding:12px!important;box-shadow:0 10px 30px #0008}
+#gmap .gm-style .gm-style-iw-d{overflow:auto!important;color:var(--ink)}
+#gmap .gm-style .gm-style-iw-tc::after{background:var(--card)}
+#gmap .gm-style .gm-ui-hover-effect{filter:invert(var(--inv,0))}
+:root[data-mode=dark] #gmap,:root[data-tint] #gmap{--inv:1}
+#gmap .gm-style-iw-chr{position:absolute;right:0;top:0;z-index:2}
