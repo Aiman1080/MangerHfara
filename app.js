@@ -379,14 +379,10 @@ function drawMap(){if(gUse&&gmap){drawG();return}if(!lmap)return;mapTiles();llay
       m.bindPopup(()=>mapPop(r,p),{maxWidth:290,minWidth:240,autoPanPadding:[20,70]});b.push([p.geo.lat,p.geo.lng])}}
   $('mapn').textContent=n+' adresse'+(n>1?'s':'');
   if(lfit){const bx=b.filter(([la,ln])=>la>50.76&&la<50.92&&ln>4.24&&ln<4.49);if(bx.length)lmap.fitBounds(bx,{padding:[40,40],maxZoom:15});else if(b.length)lmap.fitBounds(b,{padding:[40,40],maxZoom:15});else lmap.setView([50.8466,4.3517],12);lfit=false}}
-const mapMode=()=>{try{return localStorage.getItem('hfaraa-map')||''}catch(e){return ''}};
-function setMapMode(v){try{localStorage.setItem('hfaraa-map',v)}catch(e){}}
 function mapIsG(){return gUse&&!!gmap}
 let gUse=false;
-async function openMap(){$('mapdlg').showModal();lfit=true;gfit=true;const m=mapMode();$('mapsw').hidden=!GKEY;
-  if(GKEY&&!m){$('mapchoose').hidden=false;return}$('mapchoose').hidden=true;
-  $('mapsw').textContent=m==='google'&&GKEY?'Google Maps':'OpenStreetMap';
-  if(m==='google'&&GKEY){try{await openG();return}catch(e){toast('Google Maps indisponible aujourd’hui : carte OpenStreetMap')}}
+async function openMap(){$('mapdlg').showModal();lfit=true;gfit=true;
+  if(GKEY){try{await openG();return}catch(e){toast('Google Maps ne répond pas : carte de secours')}}
   await openL()}
 async function openL(){gUse=false;$('gmap').hidden=true;$('map').hidden=false;try{await loadLeaflet()}catch(e){$('map').innerHTML='<p class="mapload">La carte ne charge pas. Vérifie ta connexion et réessaie.</p>';return}
   if(!lmap){$('map').innerHTML='';lmap=L.map('map',{zoomControl:true,attributionControl:true}).setView([50.8466,4.3517],12);llayer=L.layerGroup().addTo(lmap)}
@@ -395,7 +391,7 @@ async function openL(){gUse=false;$('gmap').hidden=true;$('map').hidden=false;tr
 let GM=null,gmap=null,gmk=[],giw=null,gme=null,gfit=true,gNight=null;
 const G_DARK=[{elementType:'geometry',stylers:[{color:'#1d1f24'}]},{elementType:'labels.text.fill',stylers:[{color:'#9aa0aa'}]},{elementType:'labels.text.stroke',stylers:[{color:'#16181c'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#2c2f36'}]},{featureType:'road.highway',elementType:'geometry',stylers:[{color:'#3c3f47'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#0e1626'}]},{featureType:'poi',stylers:[{visibility:'off'}]},{featureType:'transit',stylers:[{visibility:'simplified'}]},{featureType:'landscape.man_made',elementType:'geometry',stylers:[{color:'#23262c'}]}];
 const G_LIGHT=[{featureType:'poi',stylers:[{visibility:'off'}]}];
-function loadG(){if(window.google&&google.maps&&google.maps.Map)return Promise.resolve();if(GM)return GM;GM=new Promise((ok,ko)=>{window.__gmInit=()=>ok();window.gm_authFailure=()=>{setMapMode('osm');GM=null;toast('Google Maps refusé : on passe sur OpenStreetMap');openL()};const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(GKEY)+'&v=weekly&language=fr&region=BE&callback=__gmInit';s.async=true;s.onerror=()=>{GM=null;ko()};document.head.appendChild(s);setTimeout(()=>ko(new Error('timeout')),12000)});return GM}
+function loadG(){if(window.google&&google.maps&&google.maps.Map)return Promise.resolve();if(GM)return GM;GM=new Promise((ok,ko)=>{window.__gmInit=()=>ok();window.gm_authFailure=()=>{GM=null;toast('Google Maps ne répond pas : carte de secours');openL()};const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(GKEY)+'&v=weekly&language=fr&region=BE&callback=__gmInit';s.async=true;s.onerror=()=>{GM=null;ko()};document.head.appendChild(s);setTimeout(()=>ko(new Error('timeout')),12000)});return GM}
 function gPin(g1,g2,on,grey){const id='p'+Math.random().toString(36).slice(2,7);const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="0 0 40 50"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${grey?'#8a8a8a':g1}"/><stop offset="1" stop-color="${grey?'#8a8a8a':g2}"/></linearGradient></defs><path d="M20 48C20 48 3 30 3 19a17 17 0 0 1 34 0c0 11-17 29-17 29z" fill="url(#${id})" stroke="#fff" stroke-width="2.5"/></svg>`;return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)}
 async function openG(){await loadG();gUse=true;$('map').hidden=true;$('gmap').hidden=false;
   const night=isNight()||!!document.documentElement.dataset.tint;
@@ -412,8 +408,7 @@ function drawG(){gmk.forEach(m=>m.setMap(null));gmk=[];const cs=getComputedStyle
 function showMe(pan){if(gUse&&gmap&&here){const pos={lat:here.lat,lng:here.lng};if(gme)gme.setPosition(pos);else gme=new google.maps.Marker({map:gmap,position:pos,clickable:false,zIndex:9999,icon:{path:google.maps.SymbolPath.CIRCLE,scale:9,fillColor:'#2f80ff',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});if(pan){gmap.setCenter(pos);if(gmap.getZoom()<14)gmap.setZoom(14)}return}if(!lmap||!here)return;if(lme)lme.setLatLng([here.lat,here.lng]);else lme=L.marker([here.lat,here.lng],{icon:L.divIcon({className:'mkw',html:'<span class="meDot"></span>',iconSize:[22,22],iconAnchor:[11,11]}),keyboard:false,interactive:false,zIndexOffset:1000}).addTo(lmap);if(pan)lmap.setView([here.lat,here.lng],Math.max(lmap.getZoom(),14))}
 $('mapbtn').addEventListener('click',openMap);$('mapfab').addEventListener('click',openMap);
 $('mapx').addEventListener('click',()=>$('mapdlg').close());
-$('mapdlg').addEventListener('click',e=>{const bt=e.target.closest('[data-mapdet]');if(bt)openDet(rows.find(x=>x.id===bt.dataset.mapdet));const gb=e.target.closest('[data-mapgo]');if(gb)openGo(rows.find(x=>x.id===gb.dataset.mapgo),+gb.dataset.k||0);const ch=e.target.closest('[data-mapchoice]');if(ch){setMapMode(ch.dataset.mapchoice);openMap()}});
-$('mapsw').addEventListener('click',()=>{setMapMode(mapMode()==='google'?'osm':'google');openMap()});
+$('mapdlg').addEventListener('click',e=>{const bt=e.target.closest('[data-mapdet]');if(bt)openDet(rows.find(x=>x.id===bt.dataset.mapdet));const gb=e.target.closest('[data-mapgo]');if(gb)openGo(rows.find(x=>x.id===gb.dataset.mapgo),+gb.dataset.k||0)});
 $('mapdlg').addEventListener('cancel',()=>{});
 function locateMe(quiet){if(!navigator.geolocation){if(!quiet)toast('Ton téléphone ne donne pas ta position');return}if(!quiet)toast('On cherche où t’es…');navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};showMe(true);draw()},()=>{if(!quiet)toast('Position refusée. Autorise la localisation pour HFARAA.')},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
 $('mapme').addEventListener('click',()=>locateMe(false));
