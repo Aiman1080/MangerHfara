@@ -125,9 +125,24 @@ function osmHours(s){s=String(s||'').trim();if(!s)return null;if(s==='24/7')retu
     days.forEach(i=>out[i]=v)}
   return out.some(x=>x)?out.map(x=>x||''):null}
 function acClose(){$('acl').hidden=true;$('f_nom').setAttribute('aria-expanded','false')}
+const GKEY=((window.HFARAA_CONFIG||{}).googleKey||'').trim(),GMAX=25,FBU=((window.HFARAA_CONFIG||{}).firebaseUrl||'').replace(/\/$/,'');
+// Compteur partagé : quota/<AAAA-MM-JJ> dans Firebase ; les règles n'acceptent que +1 et jamais plus de 25
+async function gTicket(){if(!GKEY||!FBU)return false;try{const d=new Date().toISOString().slice(0,10),u=FBU+'/quota/'+d+'.json';
+  for(let k=0;k<2;k++){const n=(await (await fetch(u)).json())||0;if(n>=GMAX)return false;const p=await fetch(u,{method:'PUT',body:String(n+1)});if(p.ok)return true}return false}catch(e){return false}}
+function gHours(oh){const P=oh&&Array.isArray(oh.periods)?oh.periods:null;if(!P||!P.length)return null;if(P.length===1&&P[0].open&&!P[0].close)return Array(7).fill('00:00-23:59');
+  const out=Array(7).fill(null).map(()=>[]),f=(h,m)=>String(h||0).padStart(2,'0')+':'+String(m||0).padStart(2,'0');
+  for(const p of P){if(!p.open||!p.close)continue;const i=(p.open.day+6)%7;out[i].push(f(p.open.hour,p.open.minute)+'-'+f(p.close.hour,p.close.minute))}
+  return out.map(x=>x.join(','))}
+async function gSearch(q){const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);
+  const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'places.displayName,places.addressComponents,places.location,places.nationalPhoneNumber,places.regularOpeningHours'},
+    body:JSON.stringify({textQuery:q,languageCode:'fr',regionCode:'BE',pageSize:5,locationBias:{circle:{center:{latitude:50.8466,longitude:4.3517},radius:20000}}})});clearTimeout(tm);
+  if(!r.ok)throw new Error('google '+r.status);const j=await r.json();
+  return (j.places||[]).map(p=>{const ac=t=>((p.addressComponents||[]).find(x=>(x.types||[]).includes(t))||{}).longText||'';const street=[ac('route'),ac('street_number')].filter(Boolean).join(' ');
+    const ph=String(p.nationalPhoneNumber||'');return{name:(p.displayName||{}).text||q,street,cp:ac('postal_code'),city:ac('sublocality')||ac('locality'),lat:p.location?p.location.latitude:NaN,lng:p.location?p.location.longitude:NaN,hrs:gHours(p.regularOpeningHours),tags:{phone:ph},src:'Google'}}).filter(x=>x.street||x.cp)}
 async function acSearch(){const q=$('f_nom').value.trim();if(q.length<3){$('acmsg').textContent='Tape au moins 3 lettres du nom.';$('acmsg').hidden=false;return}
   const my=++acSeq,btn=$('acgo');btn.disabled=true;btn.textContent='…';$('acmsg').hidden=true;
-  try{const OK=/^(amenity:(fast_food|restaurant|cafe|food_court|ice_cream|bar|pub)|shop:(bakery|pastry|deli|butcher|convenience))$/;
+  try{if(GKEY&&await gTicket()){try{const g=await gSearch(q);if(my!==acSeq)return;if(g.length){acItems=g;$('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('')+'<div class="acsrc">Résultats Google</div>';$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true');return}}catch(e){}}
+  const OK=/^(amenity:(fast_food|restaurant|cafe|food_court|ice_cream|bar|pub)|shop:(bakery|pastry|deli|butcher|convenience))$/;
   const nq=async(t,bx)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=8&countrycodes=be'+(bx?'&viewbox=4.24,50.92,4.49,50.76&bounded=1':'')+'&accept-language=fr&q='+encodeURIComponent(t);
     const j=await (await fetch(u,{signal:c.signal})).json();clearTimeout(tm);return (Array.isArray(j)?j:[]).filter(x=>x.name&&OK.test(x.category+':'+x.type))};
   const wait=()=>new Promise(r=>setTimeout(r,1100));
@@ -146,7 +161,7 @@ function acPick(x){acClose();$('f_nom').value=x.name.slice(0,60);
   const adr=[x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(x.street&&!$('f_adr').value.trim())$('f_adr').value=adr.slice(0,120);if(/^\d{4}$/.test(x.cp)&&!$('f_cp').value.trim())$('f_cp').value=x.cp;
   picked={adr:$('f_adr').value.trim(),geo:isFinite(x.lat)&&isFinite(x.lng)?{lat:+x.lat.toFixed(6),lng:+x.lng.toFixed(6)}:null};
   const got=[x.street?'adresse':null],t=x.tags;
-  const h=osmHours(t.opening_hours);if(h){let n=0;document.querySelectorAll('#fh input').forEach((el,i)=>{if(!el.value.trim()){el.value=h[i]||'fermé';n++}});if(n)got.push('horaires')}
+  const h=x.hrs||osmHours(t.opening_hours);if(h){let n=0;document.querySelectorAll('#fh input').forEach((el,i)=>{if(!el.value.trim()){el.value=h[i]||'fermé';n++}});if(n)got.push('horaires')}
   const tel=telClean(t.phone||t['contact:phone']||'');if(tel&&!$('f_tel').value.trim()){$('f_tel').value=telFmt(tel);got.push('numéro')}
   const g=got.filter(Boolean);$('acmsg').textContent=g.length?'Rempli tout seul : '+g.join(', ')+'. Vérifie et complète le reste.':'Trouvé, mais sans détails : complète à la main.';$('acmsg').hidden=false;
   if(g.includes('horaires')||g.includes('numéro'))$('opt').open=true}
