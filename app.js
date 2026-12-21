@@ -203,7 +203,9 @@ async function save(e){
   $('save').disabled=true;
   const og=old&&old.adresse===adr&&old.cp===cp?geoOf(old):null;d.geo=og||(picked&&picked.adr===adr&&picked.geo?picked.geo:null)||await geocode(adr,cp);if(!d.geo)delete d.geo;
   for(const x of d.autres){const p=(Array.isArray(old?.autres)?old.autres:[]).find(o=>o.adresse===x.adresse&&o.cp===x.cp);const g=geoOf(p)||await geocode(x.adresse,x.cp);if(g)x.geo=g}
-  try{await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
+  try{if(editing){let srv=null;try{const ref=db.doc('restos/'+id);srv=ref.get?await ref.get():null}catch(e){}
+      if(srv){const sAv=avisOf(srv).map(keepAv);if(!isAdmin()){const me=myName(),own=d.avis.find(a=>same(a.nom,me));d.avis=[...sAv.filter(a=>!same(a.nom,me)),...(own?[own]:[])]}else{d.avis.push(...sAv.filter(a=>!oldAv.some(o=>same(o.nom,a.nom))&&!d.avis.some(o=>same(o.nom,a.nom))))}}}
+    await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
   catch(err){$('err').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
   finally{$('save').disabled=false}
 }
@@ -300,12 +302,14 @@ $('rsave').onclick=async()=>{
   const nm=canon(myName());if(!nm){$('rate').close();needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(rows.find(x=>x.id===rateId)));return}
   if(!db){$('rerr').textContent='Connecte-toi à Claude pour noter.';return}
   const r=rows.find(x=>x.id===rateId);if(!r)return;
-  const av=avisOf(r).map(keepAv);const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
-  if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt;delete av[i].anon}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{})});
+  const tx=$('r_txt').value.trim().slice(0,300);const val=parseFloat($('r_rng').value);const mine0=avisOf(r).find(a=>same(a.nom,nm));let was=!!mine0;
   if(!myName())login(nm);$('rsave').disabled=true;
-  try{const j=av.findIndex(a=>same(a.nom,nm)),oldIds=i>=0?phOf(avisOf(r).find(a=>same(a.nom,nm))||{}):[];if(rPh.some(p=>p.neu))$('rsave').textContent='Envoi des photos…';const ph=await phSave(r,nm,oldIds);if(ph.length)av[j].ph=ph;else delete av[j].ph;
-    const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
-  catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
+  try{if(rPh.some(p=>p.neu))$('rsave').textContent='Envoi des photos…';const ph=await phSave(r,nm,mine0?phOf(mine0):[]);
+    const apply=av=>{const i=av.findIndex(a=>same(a.nom,nm));was=i>=0;const me=i>=0?av[i]:{nom:nm};me.note=val;if(tx)me.txt=tx;else delete me.txt;delete me.anon;if(ph.length)me.ph=ph;else delete me.ph;if(i<0)av.push(me);return av};
+    if(db.tx&&(Array.isArray(r.avis)||!(r.par||noteNum(r.note)!=null)))await db.tx('restos/'+r.id+'/avis',cur=>apply((Array.isArray(cur)?cur:[]).filter(a=>a&&(a.nom||a.note!=null)).map(keepAv)));
+    else{const av=apply(avisOf(r).map(keepAv));const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}}
+    $('rate').close();toast(was?'Ta note est modifiée':'Merci, note ajoutée')}
+  catch(e){$('rerr').textContent='Pas réussi à enregistrer : vérifie ta connexion et réessaie.'}
   finally{$('rsave').disabled=false;$('rsave').textContent='Enregistrer ma note'}
 };
 
@@ -522,7 +526,11 @@ function firebaseDb(url){
       addEventListener('visibilitychange',()=>{if(!document.hidden)c.load().catch(()=>{})})};
     return cols[name]=c};
   const call=async(path,method,body)=>{const [name,id]=path.split('/');const r=await fetch(root+'/'+name+'/'+encodeURIComponent(id)+'.json',{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);if(cols[name])await cols[name].load()};
+  // Écriture protégée : relit avec ETag, applique fn, écrit avec if-match ; recommence si quelqu'un a écrit entre-temps
+  const tx=async(path,fn)=>{const u=root+'/'+path.split('/').map(encodeURIComponent).join('/')+'.json';let r=await fetch(u,{headers:{'X-Firebase-ETag':'true'}});if(!r.ok)throw new Error('HTTP '+r.status);let tag=r.headers.get('ETag'),cur=await r.json();
+    for(let k=0;k<6;k++){const nv=fn(cur);const w=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json','if-match':tag},body:JSON.stringify(nv)});if(w.ok){const done=cols[path.split('/')[0]];if(done)done.load().catch(()=>{});return nv}if(w.status!==412)throw new Error('HTTP '+w.status);tag=w.headers.get('ETag');cur=await w.json()}throw new Error('conflit')};
   return{
+    tx,
     collection:name=>({onSnapshot:(f,err)=>{const c=col(name);c.subs.push(f);c.load().catch(e=>err&&err(e));c.start();return()=>{}}}),
     doc:path=>({set:d=>call(path,'PUT',d),update:d=>call(path,'PATCH',d),delete:()=>call(path,'DELETE'),get:async()=>{const [n,id]=path.split('/');const r=await fetch(root+'/'+n+'/'+encodeURIComponent(id)+'.json');if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}})
   };
@@ -533,6 +541,7 @@ function localDb(){
   const write=(n,o)=>{try{localStorage.setItem(key(n),JSON.stringify(o))}catch(e){}(subs[n]||[]).forEach(f=>f(snap(n)))};
   const snap=n=>{const o=read(n);return{docs:Object.keys(o).map(id=>({id,data:()=>o[id]}))}};
   return{
+    tx:async(path,fn)=>{const [n,id,sub]=path.split('/');const o=read(n);if(!o[id])throw new Error('absent');const cur=sub?o[id][sub]:o[id];const nv=fn(cur);if(sub)o[id][sub]=nv;else o[id]=nv;write(n,o);return nv},
     collection:n=>({onSnapshot:(f)=>{(subs[n]=subs[n]||[]).push(f);setTimeout(()=>f(snap(n)),0);return()=>{}}}),
     doc:path=>{const [n,id]=path.split('/');return{
       set:async d=>{const o=read(n);o[id]=d;write(n,o)},
