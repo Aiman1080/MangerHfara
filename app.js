@@ -127,12 +127,18 @@ function osmHours(s){s=String(s||'').trim();if(!s)return null;if(s==='24/7')retu
 function acClose(){$('acl').hidden=true;$('f_nom').setAttribute('aria-expanded','false')}
 async function acSearch(){const q=$('f_nom').value.trim();if(q.length<3){$('acmsg').textContent='Tape au moins 3 lettres du nom.';$('acmsg').hidden=false;return}
   const my=++acSeq,btn=$('acgo');btn.disabled=true;btn.textContent='…';$('acmsg').hidden=true;
-  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);
-  const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=8&countrycodes=be&viewbox=4.24,50.92,4.49,50.76&bounded=1&accept-language=fr&q='+encodeURIComponent(q);
-  const j=await (await fetch(u,{signal:c.signal})).json();clearTimeout(tm);if(my!==acSeq)return;
-  const OK=/^(amenity:(fast_food|restaurant|cafe|food_court|ice_cream|bar|pub)|shop:(bakery|pastry|deli|butcher|convenience))$/;
-  acItems=(Array.isArray(j)?j:[]).filter(x=>x.name&&OK.test(x.category+':'+x.type)).map(x=>{const a=x.address||{},street=[a.road||a.pedestrian||a.square,a.house_number].filter(Boolean).join(' ');return{name:x.name,street,cp:a.postcode||'',city:a.city_district||a.municipality||a.town||a.city||a.suburb||'',lat:+x.lat,lng:+x.lon,tags:x.extratags||{}}});
-  if(!acItems.length){$('acl').innerHTML='<div class="acnone">Pas trouvé sur la carte : remplis à la main.</div>';$('acl').hidden=false;return}
+  try{const OK=/^(amenity:(fast_food|restaurant|cafe|food_court|ice_cream|bar|pub)|shop:(bakery|pastry|deli|butcher|convenience))$/;
+  const nq=async(t,bx)=>{const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=8&countrycodes=be'+(bx?'&viewbox=4.24,50.92,4.49,50.76&bounded=1':'')+'&accept-language=fr&q='+encodeURIComponent(t);
+    const j=await (await fetch(u,{signal:c.signal})).json();clearTimeout(tm);return (Array.isArray(j)?j:[]).filter(x=>x.name&&OK.test(x.category+':'+x.type))};
+  const wait=()=>new Promise(r=>setTimeout(r,1100));
+  // 1) Bruxelles, nom tel quel ; 2) sans « snack/chez/le… » devant ; 3) toute la Belgique (max 1 requête par seconde)
+  const q2=q.replace(/^(snack|resto|restaurant|friterie|chez|le|la|les|l['’])\s*/i,'').trim();
+  let j=await nq(q,1);if(my!==acSeq)return;
+  if(!j.length&&q2.length>=3&&q2.toLowerCase()!==q.toLowerCase()){await wait();if(my!==acSeq)return;j=await nq(q2,1)}
+  if(!j.length){await wait();if(my!==acSeq)return;j=await nq(q2.length>=3?q2:q,0)}
+  if(my!==acSeq)return;
+  acItems=j.map(x=>{const a=x.address||{},street=[a.road||a.pedestrian||a.square,a.house_number].filter(Boolean).join(' ');return{name:x.name,street,cp:a.postcode||'',city:a.city_district||a.municipality||a.town||a.city||a.village||a.suburb||'',lat:+x.lat,lng:+x.lon,tags:x.extratags||{}}});
+  if(!acItems.length){$('acl').innerHTML='<div class="acnone">Pas encore sur OpenStreetMap : remplis à la main (essaie aussi le nom complet).</div>';$('acl').hidden=false;return}
   $('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('')+'<div class="acsrc">Données © OpenStreetMap</div>';$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true')}
   catch(e){if(my===acSeq){acClose();$('acmsg').textContent='La recherche ne répond pas : remplis à la main.';$('acmsg').hidden=false}}
   finally{btn.disabled=false;btn.textContent='Chercher'}}
