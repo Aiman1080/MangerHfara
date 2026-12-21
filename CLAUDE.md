@@ -44,7 +44,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
   amb: "classe" | "drari" | "deux",  // obligatoire ; « classe » s'affiche « Classe / avec madame »
   cats: ["burger", "tacos"],         // obligatoire, au moins 1 id de CATS
   main: "burger",                    // main event (facultatif, doit être dans cats)
-  avis: [{ nom: "Jalil", note: 9, txt: "…" }], // notes individuelles + avis écrit facultatif (txt, 300 car.) ; la note générale est la moyenne (avgOf)
+  avis: [{ nom: "Jalil", note: 9, txt: "…" }], // notes individuelles + avis écrit facultatif (txt, 300 car.) ; la note générale est la moyenne (avgOf), seulement à partir de 3 notes (`MIN_NOTES`) ; avant, la carte affiche « 2/3 avis » et le resto passe après les notés dans « Mieux notés »
   liv: { ubereats: "https://…" | true, deliveroo: …, takeaway: … }, // dispo en livraison ; une URL https = lien direct, true = lien de recherche (livUrl)
   prix: "15-20", cash: "oui"|"non"|"?", place: "oui"|"non"|"?", // place = manger sur place ; « non » s'affiche en rouge comme Cash only reco: "oui"|"bof"|"non",
   menu: "…", commentaire: "…",

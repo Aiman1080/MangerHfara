@@ -64,7 +64,8 @@ const allAdr=r=>[{adresse:r.adresse,cp:r.cp},...(Array.isArray(r.autres)?r.autre
 const cpOf=t=>{const m=String(t||'').match(/\b([1-9]\d{3})\b/);return m?m[1]:''};
 function xrow(v,c){const d=document.createElement('div');d.className='xr';d.innerHTML='<input class="xa" maxlength="120" placeholder="Autre adresse : rue, numéro" aria-label="Autre adresse"><input class="xc" inputmode="numeric" maxlength="4" placeholder="CP *" aria-label="Code postal de cette adresse"><button type="button" aria-label="Retirer cette adresse">×</button>';const a=d.querySelector('.xa'),k=d.querySelector('.xc');a.value=v||'';k.value=c||cpOf(v);a.oninput=()=>{const m=cpOf(a.value);if(m&&!k.dataset.t)k.value=m};k.oninput=()=>{k.dataset.t=k.value?'1':''};if(c)k.dataset.t='1';d.querySelector('button').onclick=()=>d.remove();$('extra').append(d);return d}
 const avisOf=r=>Array.isArray(r.avis)?r.avis.filter(a=>a&&(a.nom||a.note!=null)):((r.par||noteNum(r.note)!=null)?[{nom:r.par||'',note:noteNum(r.note)}]:[]);
-const avgOf=r=>{const n=avisOf(r).map(a=>noteNum(a.note)).filter(v=>v!=null);return n.length?Math.round(n.reduce((x,y)=>x+y,0)/n.length*10)/10:null};
+const MIN_NOTES=3;
+const avgOf=r=>{const n=avisOf(r).map(a=>noteNum(a.note)).filter(v=>v!=null);return n.length>=MIN_NOTES?Math.round(n.reduce((x,y)=>x+y,0)/n.length*10)/10:null};
 const nCount=r=>avisOf(r).filter(a=>noteNum(a.note)!=null).length;
 const myName=()=>{try{return localStorage.getItem('hfaraa-nom')||''}catch(e){return ''}};
 const setMyName=n=>{try{if(n)localStorage.setItem('hfaraa-nom',n)}catch(e){}};
@@ -100,7 +101,7 @@ function draw(){
     const myA=av.find(a=>same(a.nom,myName())),myN=myA?noteNum(myA.note):null;const tx=av.filter(a=>a.txt),one=tx.find(a=>same(a.nom,myName()))||tx[tx.length-1];
     return `<article class="r${myA?' mine':''}" data-det="${esc(r.id)}">${myA?'<span class="done"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Déjà noté</span>':''}
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}${distOf(r)!=null?' · <b class="dist">'+kmTxt(distOf(r))+'</b>':''}</div></div>
-      ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10${nc>1?' · '+nc+' avis':''}</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
+      ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10 · ${nc} avis</small></div>`:nc?`<div class="note none few" title="La note générale arrive à ${MIN_NOTES} avis">${nc}/${MIN_NOTES}<small>avis</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}${openNow(r)===true?'<span class="topen">Ouvert</span>':openNow(r)===false?'<span class="tclosed">Fermé</span>':''}</div>
       ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(dispName(one))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1?'Voir les '+av.length+' avis et notes':av.length?'Voir l’avis et la fiche':'Voir la fiche'}<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -190,7 +191,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
   $('dtitle').textContent=r.nom;
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   $('dbody').innerHTML=`
-    <div class="dnote">${g!=null?`<b>${esc(String(g).replace('.',','))}</b><span>/10 · ${nCount(r)} avis</span>`:'<span>Pas encore noté</span>'}</div>
+    <div class="dnote">${g!=null?`<b>${esc(String(g).replace('.',','))}</b><span>/10 · ${nCount(r)} avis</span>`:nCount(r)?`<span>${nCount(r)} avis sur ${MIN_NOTES} : la note générale arrive à ${MIN_NOTES} avis</span>`:'<span>Pas encore noté</span>'}</div>
     ${hOf(r)?`<button type="button" class="hbtn" data-hgo><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Horaires · <b class="${openNow(r)?'on':'off'}">${openNow(r)?'Ouvert':'Fermé'}</b><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
     <div class="dsec">${ad.map(x=>`<div class="dadr">${esc(x.adresse||comName(x.cp))}</div>`).join('')||'<div class="dadr">Adresse à compléter</div>'}</div>
     <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')}</div>
@@ -217,7 +218,7 @@ $('dedit').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();open
 $('drate').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openRate(r)};
 $('dgo').onclick=()=>{const r=rows.find(x=>x.id===detId);$('det').close();openGo(r)};
 function openAvis(r){if(!r)return;const av=avisOf(r),g=avgOf(r),me=myName();
-  $('avtitle').textContent='Avis sur '+r.nom;$('avinfo').textContent=g!=null?`Note générale : ${String(g).replace('.',',')}/10 · ${nCount(r)} avis`:'Pas encore de note.';
+  $('avtitle').textContent='Avis sur '+r.nom;$('avinfo').textContent=g!=null?`Note générale : ${String(g).replace('.',',')}/10 · ${nCount(r)} avis`:nCount(r)?`${nCount(r)} avis sur ${MIN_NOTES} : la note générale arrive à ${MIN_NOTES} avis.`:'Pas encore de note.';
   const sorted=[...av].sort((a,b)=>(!!b.txt)-(!!a.txt));
   $('avlist').innerHTML=sorted.map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">Pas d’avis écrit</p>'}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>';
   $('avrate').onclick=()=>{$('avd').close();openRate(r)};$('avd').showModal()}
@@ -229,7 +230,7 @@ $('r_qk').innerHTML=[2,3,4,5,6,7,7.5,8,8.5,9,9.5,10].map(v=>`<button type="butto
 $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').value=b.dataset.v;$('r_val').textContent=rv(b.dataset.v)}};
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
 function openRate(r){if(needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(r)))return;rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
-  $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:'Personne n’a encore noté. Sois le premier.';
+  $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:nCount(r)?`Déjà ${nCount(r)} avis. La note générale s’affiche à partir de ${MIN_NOTES} avis.`:'Personne n’a encore noté. Sois le premier.';
   $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anonh').hidden=!userAnon(me);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
