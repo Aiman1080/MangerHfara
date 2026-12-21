@@ -544,3 +544,5 @@ body.fopen #fab{display:none!important}
 .mbtn{display:flex;gap:8px}.mbtn button{flex:1;min-height:44px;border-radius:12px;font:700 15px Rubik,system-ui,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .mbtn .go{border:0;background:var(--acc);background-image:var(--grad);color:var(--on)}
 .leaflet-container{font-family:Rubik,system-ui,sans-serif}
+
+.mapnight .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}

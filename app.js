@@ -369,7 +369,7 @@ function mapPop(r,p){const g=avgOf(r),o=openNow(r),av=avisOf(r),nn=av.filter(a=>
   <span class="msub">${esc(comName(p.cp))}${r.prix?' · '+esc(r.prix)+' €':''}${d!=null?' · '+esc(kmTxt(d)):''}${o===true?' · <i class="on">Ouvert</i>':o===false?' · <i class="off">Fermé</i>':''}</span>
   ${cats||flags?`<div class="mtags">${cats}${flags}</div>`:''}${txt?`<div class="mav">${txt}</div>`:''}
   <div class="mbtn"><button type="button" class="go" data-mapgo="${esc(r.id)}" data-k="${p.k}">Y aller</button><button type="button" data-mapdet="${esc(r.id)}">${av.length?'Tous les avis':'Voir la fiche'}</button></div></div>`}
-function mapTiles(){const night=isNight()||!!document.documentElement.dataset.tint,u=night?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';if(ltiles&&ltiles._url===u)return;if(ltiles)lmap.removeLayer(ltiles);ltiles=L.tileLayer(u,{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(lmap)}
+function mapTiles(){const night=isNight()||!!document.documentElement.dataset.tint;lmap.getContainer().classList.toggle('mapnight',night);if(ltiles)return;ltiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(lmap)}
 function drawMap(){if(!lmap)return;mapTiles();llayer.clearLayers();const b=[];let n=0;
   for(const r of shown){const g=avgOf(r),o=openNow(r),pts=mapPts(r);if(pts.length)n++;
     for(const p of pts){const lbl=g!=null?String(g).replace('.',','):'•';
@@ -377,7 +377,7 @@ function drawMap(){if(!lmap)return;mapTiles();llayer.clearLayers();const b=[];le
       const m=L.marker([p.geo.lat,p.geo.lng],{icon:ic,title:r.nom,keyboard:true}).addTo(llayer);
       m.bindPopup(()=>mapPop(r,p),{maxWidth:290,minWidth:240,autoPanPadding:[20,70]});b.push([p.geo.lat,p.geo.lng])}}
   $('mapn').textContent=n+' adresse'+(n>1?'s':'');
-  if(lfit){if(b.length)lmap.fitBounds(b,{padding:[40,40],maxZoom:15});else lmap.setView([50.8466,4.3517],12);lfit=false}}
+  if(lfit){const bx=b.filter(([la,ln])=>la>50.76&&la<50.92&&ln>4.24&&ln<4.49);if(bx.length)lmap.fitBounds(bx,{padding:[40,40],maxZoom:15});else if(b.length)lmap.fitBounds(b,{padding:[40,40],maxZoom:15});else lmap.setView([50.8466,4.3517],12);lfit=false}}
 async function openMap(){$('mapdlg').showModal();lfit=true;try{await loadLeaflet()}catch(e){$('map').innerHTML='<p class="mapload">La carte ne charge pas. Vérifie ta connexion et réessaie.</p>';return}
   if(!lmap){$('map').innerHTML='';lmap=L.map('map',{zoomControl:true,attributionControl:true}).setView([50.8466,4.3517],12);llayer=L.layerGroup().addTo(lmap);
     lmap.getContainer().addEventListener('click',e=>{const bt=e.target.closest('[data-mapdet]');if(bt)openDet(rows.find(x=>x.id===bt.dataset.mapdet));const gb=e.target.closest('[data-mapgo]');if(gb)openGo(rows.find(x=>x.id===gb.dataset.mapgo),+gb.dataset.k||0)})}
