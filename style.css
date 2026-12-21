@@ -510,9 +510,7 @@ body.fopen #fab{display:none!important}
 #mapfab{display:none}
 @media (max-width:700px){#mapbtn{display:none}#mapfab{display:flex;align-items:center;gap:6px;position:fixed;z-index:8;left:14px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:50px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:900;font-size:16px;box-shadow:0 10px 30px -8px #0008}}
 body.fopen #mapfab{display:none!important}
-#a_nav{width:100%;min-height:48px;font-size:16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;margin-bottom:6px}
-.gohint{margin:0 0 8px;font-size:14px;color:var(--mute)}
-#apps a.pref{border-color:var(--acc)}#apps a small{margin-left:auto;font-size:12px;font-weight:700;color:var(--acc2)}
+
 #mapdlg{border:0;padding:0;background:var(--card);color:var(--ink);width:min(1100px,94vw);height:min(86dvh,900px);max-width:none;max-height:none;border-radius:22px;overflow:hidden;display:none;flex-direction:column}
 #mapdlg[open]{display:flex}
 #mapdlg::backdrop{background:#0009}
