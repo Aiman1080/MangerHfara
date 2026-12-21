@@ -207,20 +207,25 @@ async function save(e){
   finally{$('save').disabled=false}
 }
 
+const navPref=()=>{try{return localStorage.getItem('hfaraa-nav')||''}catch(e){return ''}};
+function setNav(v){try{v?localStorage.setItem('hfaraa-nav',v):localStorage.removeItem('hfaraa-nav')}catch(e){}}
 function openGo(r,k){
   const list=allAdr(r);k=k||0;const cur=list[k]||{adresse:'',cp:r.cp};
   const dest=[r.nom,cur.adresse||comName(cur.cp),cur.adresse?'':'Bruxelles'].filter(Boolean).join(', '),a=encodeURIComponent(cur.adresse||dest),q=encodeURIComponent(dest);
   const apps=[
-    ['Google Maps','#1a73e8','G','https://www.google.com/maps/dir/?api=1&destination='+q],
-    ['Waze','#33ccff','W','https://waze.com/ul?q='+a+'&navigate=yes'],
-    ['Plans (iPhone)','#111','P','https://maps.apple.com/?daddr='+a],
-    ['Citymapper (transports)','#2fb34a','C','https://citymapper.com/directions?endaddress='+a+'&endname='+encodeURIComponent(r.nom)],
-    ['Uber','#000','U','https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]='+a]
+    ['Google Maps','#1a73e8','G','https://www.google.com/maps/dir/?api=1&destination='+q,'gmaps'],
+    ['Waze','#33ccff','W','https://waze.com/ul?q='+a+'&navigate=yes','waze'],
+    ['Plans (iPhone)','#111','P','https://maps.apple.com/?daddr='+a,'apple'],
+    ['Citymapper (transports)','#2fb34a','C','https://citymapper.com/directions?endaddress='+a+'&endname='+encodeURIComponent(r.nom),'citymapper'],
+    ['Uber','#000','U','https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]='+a,'uber']
   ];
+  const pref=navPref(),pa=apps.find(x=>x[4]===pref);
+  if(pa&&list.length<2&&!$('go').open){const w=window.open(pa[3],'_blank');if(w){try{w.opener=null}catch(e){}}else location.href=pa[3];toast('Itinéraire avec '+pa[0]);return}
+  if(pa)apps.sort((x,y)=>(y[4]===pref)-(x[4]===pref));$('gohint').hidden=!!pa;
   $('goname').textContent='Aller chez '+r.nom;$('goadr').textContent=list.length>1?'Choisis l’adresse :':(cur.adresse||comName(cur.cp)||'');
   $('gopick').innerHTML=list.length>1?list.map((x,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===k}">${esc(x.adresse||comName(x.cp))}</button>`).join(''):'';
   $('gopick').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openGo(r,+b.dataset.k)};
-  const dl=livOf(r);$('godel').hidden=!dl.length;$('delapps').innerHTML=dl.map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener"><i style="background:${p.c};color:${p.t}">${p.n[0]}</i>Commander sur ${p.n}</a>`).join('');$('apps').innerHTML=apps.map(x=>`<a href="${x[3]}" target="_blank" rel="noopener"><i style="background:${x[1]}">${x[2]}</i>${x[0]}</a>`).join('')+`<button type="button" id="copy"><i style="background:#555"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 5H6a2 2 0 0 0-2 2v9" fill="none" stroke="#fff" stroke-width="2"/></svg></i>Copier l’adresse</button>`;
+  const dl=livOf(r);$('godel').hidden=!dl.length;$('delapps').innerHTML=dl.map(p=>`<a href="${esc(livUrl(r,p))}" target="_blank" rel="noopener"><i style="background:${p.c};color:${p.t}">${p.n[0]}</i>Commander sur ${p.n}</a>`).join('');$('apps').innerHTML=apps.map(x=>`<a href="${x[3]}" target="_blank" rel="noopener" data-nav="${x[4]}"${x[4]===pref?' class="pref"':''}><i style="background:${x[1]}">${x[2]}</i>${x[0]}${x[4]===pref?'<small>Ton appli</small>':''}</a>`).join('')+`<button type="button" id="copy"><i style="background:#555"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M16 5H6a2 2 0 0 0-2 2v9" fill="none" stroke="#fff" stroke-width="2"/></svg></i>Copier l’adresse</button>`;
   $('copy').onclick=async()=>{const t=cur.adresse||dest;try{await navigator.clipboard.writeText(t);toast('Adresse copiée')}catch(e){toast(t)}};
   if(!$('go').open)$('go').showModal();
 }
@@ -342,7 +347,7 @@ $('hinst').addEventListener('click',()=>{openInstall()});
 $('hello').addEventListener('cancel',e=>{if(!myName())e.preventDefault()});
 function openAcct(){const me=myName();if(!me){$('h_err').textContent='';$('hello').showModal();return}
   const n=rows.filter(isMine).length;$('a_title').textContent='Salut '+me;$('a_info').textContent=n?`Tu as noté ${n} adresse${n>1?'s':''}. Sur un autre téléphone, mets le même blaze pour retrouver tes notes.`:'Tu n’as encore rien noté. Touche « Noter » sur une adresse.';
-  $('a_anon').checked=userAnon(me);$('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
+  $('a_anon').checked=userAnon(me);$('a_nav').value=navPref();$('a_nom').value='';$('a_err').textContent='';drawUsers();$('acct').showModal()}
 $('a_anon').addEventListener('change',async()=>{const me=myName(),on=$('a_anon').checked;if(!me||!db)return;const id=slug(me),old=users.find(u=>u.id===id)||users.find(u=>same(u.nom,me));
   try{await db.doc('users/'+(old?old.id:id)).set({nom:old?old.nom:me,depuis:old?.depuis||Date.now(),vu:Date.now(),...(on?{anon:true}:{})});const u=users.find(x=>same(x.nom,me));if(u){if(on)u.anon=true;else delete u.anon}else users.push({id,nom:me,...(on?{anon:true}:{})});draw();toast(on?'Mode anonyme activé : tes notes et avis affichent « Anonyme »':'Mode anonyme désactivé')}
   catch(e){$('a_anon').checked=!on;toast('Impossible de changer le mode anonyme')}});
@@ -383,7 +388,9 @@ async function openMap(){$('mapdlg').showModal();lfit=true;try{await loadLeaflet
     lmap.getContainer().addEventListener('click',e=>{const bt=e.target.closest('[data-mapdet]');if(bt)openDet(rows.find(x=>x.id===bt.dataset.mapdet));const gb=e.target.closest('[data-mapgo]');if(gb)openGo(rows.find(x=>x.id===gb.dataset.mapgo),+gb.dataset.k||0)})}
   setTimeout(()=>{lmap.invalidateSize();drawMap();if(here)showMe(true);else locateMe(true)},60)}
 function showMe(pan){if(!lmap||!here)return;if(lme)lme.setLatLng([here.lat,here.lng]);else lme=L.marker([here.lat,here.lng],{icon:L.divIcon({className:'mkw',html:'<span class="meDot"></span>',iconSize:[22,22],iconAnchor:[11,11]}),keyboard:false,interactive:false,zIndexOffset:1000}).addTo(lmap);if(pan)lmap.setView([here.lat,here.lng],Math.max(lmap.getZoom(),14))}
-$('mapbtn').addEventListener('click',openMap);
+$('mapbtn').addEventListener('click',openMap);$('mapfab').addEventListener('click',openMap);
+$('apps').addEventListener('click',e=>{const l=e.target.closest('[data-nav]');if(l&&!navPref()){setNav(l.dataset.nav);toast('C’est noté : '+l.textContent.trim()+' la prochaine fois')}});
+$('a_nav').addEventListener('change',e=>{setNav(e.target.value);toast(e.target.value?'Appli enregistrée':'On te demandera à chaque fois')});
 $('mapx').addEventListener('click',()=>$('mapdlg').close());
 $('mapdlg').addEventListener('cancel',()=>{});
 function locateMe(quiet){if(!navigator.geolocation){if(!quiet)toast('Ton téléphone ne donne pas ta position');return}if(!quiet)toast('On cherche où t’es…');navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};showMe(true);draw()},()=>{if(!quiet)toast('Position refusée. Autorise la localisation pour HFARAA.')},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
