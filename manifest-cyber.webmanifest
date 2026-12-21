@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "HFARAA · Graille Bruxelles",
+  "short_name": "HFARAA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050506",
+  "theme_color": "#fcee0a",
+  "icons": [
+    {
+      "src": "assets/icons/cyber-192.png?v=3",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/cyber-512.png?v=3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/cyber-mask-512.png?v=3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
