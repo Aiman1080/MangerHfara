@@ -55,7 +55,7 @@ const hOf=r=>Array.isArray(r.horaires)&&r.horaires.length===7&&r.horaires.some(B
 function openNow(r,d){const h=hOf(r);if(!h)return null;d=d||new Date();const t=(d.getDay()+6)%7,y=(t+6)%7,m=d.getHours()*60+d.getMinutes();
   if(slots(h[t]).some(([o,c])=>c>o?m>=o&&m<c:m>=o))return true;return slots(h[y]).some(([o,c])=>c<=o&&m<c)}
 const hTxt=s=>slots(s).map(([o,c])=>[o,c].map(v=>String(Math.floor(v/60)%24).padStart(2,'0')+':'+String(v%60).padStart(2,'0')).join(' – ')).join(', ')||'Fermé';
-let here=null,openf=false;
+let here=null,openf=false,shown=[];
 const geoOf=x=>x&&x.geo&&isFinite(x.geo.lat)&&isFinite(x.geo.lng)?x.geo:null;
 const km=(a,b)=>{const R=6371,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,s=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
 const distOf=r=>{if(!here)return null;const ds=[geoOf(r),...(Array.isArray(r.autres)?r.autres.map(geoOf):[])].filter(Boolean).map(g=>km(here,g));return ds.length?Math.min(...ds):null};
@@ -96,6 +96,7 @@ function drawCats(){
 function draw(){
   const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
   let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||allAdr(r).some(x=>x.cp===cp))&&(!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(isAnon(a)&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp))].join(' ').toLowerCase().includes(q)));
+  shown=l;if(lmap&&$('mapdlg').open)drawMap();
   l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+comName(cp):''}`:'';
   $('fapply').textContent=l.length?'Voir '+(l.length>1?'les '+l.length+' adresses':'l’adresse'):'Aucune adresse';
@@ -355,6 +356,38 @@ $('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('nclose').onclick=()=>$('notifs').close();
 $('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').close();return}const b=e.target.closest('[data-nr]');if(b){$('notifs').close();goRep(b.dataset.nr,b.dataset.nm)}});
 $('npush').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){toast('Notifs activées sur ce téléphone');$('npush').hidden=true;$('nok').hidden=false}else toast('Notifs refusées : tu peux les réactiver dans les réglages du navigateur')}catch(e){}};
+
+/* ===== Carte (Leaflet chargé seulement à l'ouverture, depuis unpkg avec empreinte SRI) ===== */
+let LM=null,lmap=null,ltiles=null,llayer=null,lme=null,lfit=true;
+function loadLeaflet(){if(window.L)return Promise.resolve(window.L);if(LM)return LM;LM=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';c.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';c.crossOrigin='';document.head.appendChild(c);const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';s.crossOrigin='';s.onload=()=>ok(window.L);s.onerror=()=>{LM=null;ko()};document.head.appendChild(s)});return LM}
+function mapPts(r){return [{k:0,adresse:r.adresse,cp:r.cp,geo:geoOf(r)},...(Array.isArray(r.autres)?r.autres.map((x,i)=>({k:i+1,adresse:x.adresse,cp:x.cp,geo:geoOf(x)})):[])].filter(p=>p.geo)}
+function mapPop(r,p){const g=avgOf(r),o=openNow(r),av=avisOf(r),nn=av.filter(a=>noteNum(a.note)!=null).length,d=here?km(here,p.geo):null;
+  const cats=[r.main,...(r.cats||[]).filter(c=>c!==r.main)].filter(c=>c&&CM[c]).slice(0,4).map(c=>`<em style="background:${/^#[0-9a-f]{6}$/i.test(CM[c].c)?CM[c].c:'#666'}">${c===r.main?'★ ':''}${esc(CM[c].n)}</em>`).join('');
+  const flags=[r.cash==='oui'?'<em class="fl red">Cash only</em>':'',r.place==='non'?'<em class="fl red">Pas sur place</em>':'',livOf(r).length?'<em class="fl">Livraison</em>':''].join('');
+  const txt=[...av].sort((x,y)=>(!!y.txt)-(!!x.txt)).slice(0,2).map(a=>`<q>${a.txt?esc(String(a.txt).slice(0,110))+(String(a.txt).length>110?'…':''):'A juste mis une note'}<cite>— ${esc(dispName(a))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></q>`).join('');
+  return `<div class="mpop"><div class="mtop"><b>${esc(r.nom)}</b><span class="mnote${g==null?' nn':''}">${g!=null?esc(String(g).replace('.',','))+'<small>/10</small>':nn+'/'+MIN_NOTES+'<small> avis</small>'}</span></div>
+  <span class="msub">${esc(comName(p.cp))}${r.prix?' · '+esc(r.prix)+' €':''}${d!=null?' · '+esc(kmTxt(d)):''}${o===true?' · <i class="on">Ouvert</i>':o===false?' · <i class="off">Fermé</i>':''}</span>
+  ${cats||flags?`<div class="mtags">${cats}${flags}</div>`:''}${txt?`<div class="mav">${txt}</div>`:''}
+  <div class="mbtn"><button type="button" class="go" data-mapgo="${esc(r.id)}" data-k="${p.k}">Y aller</button><button type="button" data-mapdet="${esc(r.id)}">${av.length?'Tous les avis':'Voir la fiche'}</button></div></div>`}
+function mapTiles(){const night=isNight()||!!document.documentElement.dataset.tint,u=night?'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png':'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';if(ltiles&&ltiles._url===u)return;if(ltiles)lmap.removeLayer(ltiles);ltiles=L.tileLayer(u,{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(lmap)}
+function drawMap(){if(!lmap)return;mapTiles();llayer.clearLayers();const b=[];let n=0;
+  for(const r of shown){const g=avgOf(r),o=openNow(r),pts=mapPts(r);if(pts.length)n++;
+    for(const p of pts){const lbl=g!=null?String(g).replace('.',','):'•';
+      const ic=L.divIcon({className:'mkw',html:`<span class="mk${g==null?' nn':''}${o===false?' off':''}"><b>${esc(lbl)}</b></span>`,iconSize:[36,36],iconAnchor:[18,36],popupAnchor:[0,-34]});
+      const m=L.marker([p.geo.lat,p.geo.lng],{icon:ic,title:r.nom,keyboard:true}).addTo(llayer);
+      m.bindPopup(()=>mapPop(r,p),{maxWidth:290,minWidth:240,autoPanPadding:[20,70]});b.push([p.geo.lat,p.geo.lng])}}
+  $('mapn').textContent=n+' adresse'+(n>1?'s':'');
+  if(lfit){if(b.length)lmap.fitBounds(b,{padding:[40,40],maxZoom:15});else lmap.setView([50.8466,4.3517],12);lfit=false}}
+async function openMap(){$('mapdlg').showModal();lfit=true;try{await loadLeaflet()}catch(e){$('map').innerHTML='<p class="mapload">La carte ne charge pas. Vérifie ta connexion et réessaie.</p>';return}
+  if(!lmap){$('map').innerHTML='';lmap=L.map('map',{zoomControl:true,attributionControl:true}).setView([50.8466,4.3517],12);llayer=L.layerGroup().addTo(lmap);
+    lmap.getContainer().addEventListener('click',e=>{const bt=e.target.closest('[data-mapdet]');if(bt)openDet(rows.find(x=>x.id===bt.dataset.mapdet));const gb=e.target.closest('[data-mapgo]');if(gb)openGo(rows.find(x=>x.id===gb.dataset.mapgo),+gb.dataset.k||0)})}
+  setTimeout(()=>{lmap.invalidateSize();drawMap();if(here)showMe(true);else locateMe(true)},60)}
+function showMe(pan){if(!lmap||!here)return;if(lme)lme.setLatLng([here.lat,here.lng]);else lme=L.marker([here.lat,here.lng],{icon:L.divIcon({className:'mkw',html:'<span class="meDot"></span>',iconSize:[22,22],iconAnchor:[11,11]}),keyboard:false,interactive:false,zIndexOffset:1000}).addTo(lmap);if(pan)lmap.setView([here.lat,here.lng],Math.max(lmap.getZoom(),14))}
+$('mapbtn').addEventListener('click',openMap);
+$('mapx').addEventListener('click',()=>$('mapdlg').close());
+$('mapdlg').addEventListener('cancel',()=>{});
+function locateMe(quiet){if(!navigator.geolocation){if(!quiet)toast('Ton téléphone ne donne pas ta position');return}if(!quiet)toast('On cherche où t’es…');navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};showMe(true);draw()},()=>{if(!quiet)toast('Position refusée. Autorise la localisation pour HFARAA.')},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
+$('mapme').addEventListener('click',()=>locateMe(false));
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.r)goRep(e.data.r,e.data.m)})}
 const pr=new URLSearchParams(location.search).get('r'),pm=new URLSearchParams(location.search).get('m');
 $('minebtn').addEventListener('click',()=>{mine=!mine;if(mine)disc=false;drawCats();draw()});

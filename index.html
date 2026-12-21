@@ -44,7 +44,7 @@
     <button class="cnav" id="cnext" type="button" aria-label="Défiler à droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div id="tools">
-    <div id="qrow"><input id="q" type="search" enterkeyhint="search" placeholder="Chercher un resto, un plat, une rue…" aria-label="Recherche"><button id="ftog" type="button" aria-expanded="false" aria-controls="sels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Filtres<b id="fcount"></b></button></div>
+    <div id="qrow"><input id="q" type="search" enterkeyhint="search" placeholder="Chercher un resto, un plat, une rue…" aria-label="Recherche"><button id="ftog" type="button" aria-expanded="false" aria-controls="sels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Filtres<b id="fcount"></b></button><button id="mapbtn" type="button" aria-label="Voir la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 4v13.5M15 6.5V20" stroke="currentColor" stroke-width="2.2"/></svg><span>Carte</span></button></div>
     <div id="sels" role="dialog" aria-label="Filtres">
     <div class="fhead"><b>Filtres</b><button type="button" id="fclose" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     <span class="fl">Commune</span>
@@ -231,8 +231,10 @@
 </div></dialog>
 <div id="toast" role="status"></div>
 
+<dialog id="mapdlg" aria-labelledby="maptitle"><div class="maphead"><h2 id="maptitle">La carte <small id="mapn"></small></h2><button type="button" id="mapme" class="mapme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Où je suis</button><button type="button" id="mapx" class="mapx" aria-label="Fermer la carte">×</button></div><div id="map"><p class="mapload">Chargement de la carte…</p></div><p class="mapnote">Seulement les adresses qui passent tes filtres. Appuie sur un point pour voir le resto.</p></dialog>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script type="module" src="hot-reload.js"></script>
+
 </body>
 </html>
