@@ -508,8 +508,8 @@ body.fopen #fab{display:none!important}
 #mapbtn{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 18px;min-height:48px;font-weight:700}
 #mapbtn svg,#mapfab svg{width:20px;height:20px;flex:none}
 #mapfab{display:none}
-@media (max-width:700px){#mapbtn{display:none}#mapfab{display:flex;align-items:center;gap:6px;position:fixed;z-index:8;left:14px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:50px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:900;font-size:16px;box-shadow:0 10px 30px -8px #0008}}
-body.fopen #mapfab{display:none!important}
+@media (max-width:700px){#mapbtn{display:none}#mapfab{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:0 12px;min-height:46px;font-weight:700}#mapfab span{font-size:14px}}
+@media (max-width:420px){#mapfab{min-height:40px;border-radius:11px;padding:0;width:44px}#mapfab span{display:none}}
 
 #mapdlg{border:0;padding:0;background:var(--card);color:var(--ink);width:min(1100px,94vw);height:min(86dvh,900px);max-width:none;max-height:none;border-radius:22px;overflow:hidden;display:none;flex-direction:column}
 #mapdlg[open]{display:flex}
