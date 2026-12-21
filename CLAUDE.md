@@ -72,7 +72,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 - Collection `reps/<id>` : `{ r: idResto, to: auteurDeLAvis, par: auteurDeLaReponse, txt (≤300), ts }`. `thread(r, to)` donne le fil d'un avis. Un auteur peut supprimer sa réponse (`data-rdel`).
 - `myNotifs()` = réponses à mes avis + réponses arrivées après la mienne dans un fil où j'ai répondu. Non lues = `ts > localStorage hfaraa-notif-vu`. Cloche `#bell` + fenêtre `#notifs`.
-- Notifs système : `Notification.requestPermission()` puis `registration.showNotification` (service worker `sw.js`, sans cache) quand une nouvelle réponse arrive par le flux en direct. Pas de vraie push quand l'appli est fermée (il faudrait FCM + un serveur). `?r=<id>` ouvre la fiche d'un resto (clic sur une notif).
+- Notifs système : `Notification.requestPermission()` puis `registration.showNotification` (service worker `sw.js`, sans cache) quand une nouvelle réponse arrive par le flux en direct. Pas de vraie push quand l'appli est fermée (il faudrait FCM + un serveur). `?r=<id>&m=<idRéponse>` ouvre la fiche d'un resto. Un appui sur une notif (cloche ou notif du téléphone, via `sw.js`) appelle `goRep(idResto, idRéponse)` : la fiche s'ouvre, descend jusqu'à la réponse (`#rep-<id>`) et la fait clignoter en vert (`.rep.hi`).
 
 ## Comptes (prénom seulement)
 

@@ -481,3 +481,6 @@ body.fopen #fab{display:none!important}
 .acgo{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--acc);color:var(--on);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .acgo:disabled{opacity:.6}
 .acsrc{padding:6px 14px;font-size:12px;color:var(--mute);text-align:right}
+
+.rep.hi{animation:rephi 2.4s ease-out 2}
+@keyframes rephi{0%,40%{background:color-mix(in srgb,var(--acc) 28%,var(--card))}100%{background:var(--card)}}
