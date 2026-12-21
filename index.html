@@ -7,7 +7,7 @@
 <meta name="claude:search" content="HFARAA : guide de bonnes adresses de snacks et restos à Bruxelles, partagé entre amis. On filtre en un tap par type (burger, pizza, kapsalon, tacos, hot-dog, sandwich, pâtes, grillades…), par commune, par ambiance (classe ou avec madame, ou entre potes), par prix ou par note, et on peut ajouter ou reclasser une adresse. Une fenêtre d’accueil explique l’appli et comment l’installer sur l’écran d’accueil d’un iPhone ou d’un Android. Thème jour clair et thème nuit sombre au choix, accent vert, style street-food, « Y aller » propose Google Maps, Waze, Plans, Citymapper ou Uber. Comme un mini TheFork ou un carnet d'adresses collaboratif.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612212218">
+<link rel="stylesheet" href="style.css?v=202612212225">
 <link rel="icon" id="favsvg" href="assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png?v=2" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" id="appleicon" href="assets/icons/vert-180.png?v=3">
@@ -49,8 +49,10 @@
     <div id="qrow"><input id="q" type="search" enterkeyhint="search" placeholder="Chercher un resto, un plat, une rue…" aria-label="Recherche"><button id="ftog" type="button" aria-expanded="false" aria-controls="sels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Filtres<b id="fcount"></b></button><button id="mapfab" type="button" aria-label="Voir la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 4v13.5M15 6.5V20" stroke="currentColor" stroke-width="2.2"/></svg><span>Carte</span></button></div>
     <div id="sels" role="dialog" aria-label="Filtres">
     <div class="fhead"><b>Filtres</b><button type="button" id="fclose" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-    <span class="fl">Commune</span>
+    <span class="fl" id="comlbl">Commune</span>
     <select id="com" aria-label="Commune"><option value="">Toutes les communes</option></select>
+    <span class="fl wcity">Ville</span>
+    <select id="wcity" class="wcity" aria-label="Ville" disabled><option value="">Choisis d’abord un pays</option></select>
     <span class="fl">Trier par</span>
     <select id="sort" aria-label="Trier">
       <option value="note">Mieux notés</option>
@@ -83,7 +85,7 @@
     <div class="req">
       <label class="acwrap"><span>Nom du resto <em>*</em></span><span class="acrow"><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="acl" aria-expanded="false"><button type="button" id="acgo" class="acgo" hidden>Chercher</button></span><small class="achint">Tape le nom puis « Chercher » : on trouve l’adresse, les horaires et le numéro pour toi.</small><div id="acl" class="acl" role="listbox" hidden></div></label><p id="acmsg" class="acmsg" hidden></p>
       <label><span>Adresse <em>*</em></span><input id="f_adr" maxlength="120" placeholder="Rue, numéro, code postal"></label>
-      <div class="two wonly"><label><span>Pays <em>*</em></span><select id="f_pays"><option value="">Choisis…</option></select></label><label><span>Ville</span><input id="f_ville" maxlength="60" placeholder="Ex : Paris"></label></div>
+      <div class="two wonly"><label><span>Pays <em>*</em></span><select id="f_pays"><option value="">Choisis…</option></select></label><label><span>Ville</span><input id="f_ville" maxlength="60" placeholder="Ex : Paris" list="f_villes" autocomplete="off"><datalist id="f_villes"></datalist></label></div>
       <div class="two bxonly">
         <label><span>Code postal <em>*</em></span><input id="f_cp" inputmode="numeric" maxlength="4" placeholder="1080"></label>
         <label><span>Ambiance <em>*</em></span><select id="f_amb"><option value="">Choisis…</option><option value="classe">Classe / avec madame</option><option value="drari">Avec les drari</option><option value="deux">Les deux</option></select></label>
@@ -240,7 +242,7 @@
 <dialog id="mapdlg" aria-labelledby="maptitle"><div class="maphead"><h2 id="maptitle">La carte <small id="mapn"></small></h2><button type="button" id="mapme" class="mapme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Où je suis</button><button type="button" id="mapx" class="mapx" aria-label="Fermer la carte">×</button></div><div id="map"><p class="mapload">Chargement de la carte…</p></div><div id="gmap" hidden></div><p class="mapnote">Seulement les adresses qui passent tes filtres. Appuie sur un point pour voir le resto.</p></dialog>
 <dialog id="phdlg" aria-label="Photo"><div class="phtop"><span id="phwho"></span><span id="phcount"></span><button type="button" id="phx" aria-label="Fermer">×</button></div><div class="phbox"><p id="phload">Chargement…</p><img id="phimg" alt="Photo de l’avis"><button type="button" id="phprev" class="phnav" aria-label="Photo précédente">‹</button><button type="button" id="phnext" class="phnav nx" aria-label="Photo suivante">›</button></div></dialog>
 <script src="config.js"></script>
-<script src="app.js?v=202612212218"></script>
+<script src="app.js?v=202612212225"></script>
 <script type="module" src="hot-reload.js"></script>
 
 </body>

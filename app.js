@@ -92,27 +92,33 @@ const cName=c=>{try{return new Intl.DisplayNames(['fr'],{type:'region'}).of(Stri
 const wPlace=r=>[r.ville,r.pays?cName(r.pays):''].filter(Boolean).join(', ');
 const wTel=v=>{const t=String(v||'').replace(/[^\d+]/g,'');return /^\+?\d{6,16}$/.test(t)?t:''};
 function setWorld(on,silent){world=!!on;try{localStorage.setItem('hfaraa-zone',world?'monde':'bx')}catch(e){}
-  document.body.classList.toggle('world',world);rows=world?wRows:bxRows;cat='';mine=false;disc=false;$('com').value='';
+  document.body.classList.toggle('world',world);rows=world?wRows:bxRows;cat='';mine=false;disc=false;$('com').value='';$('wcity').value='';
   const so=$('sort');so.querySelector('[value=note]').hidden=world;if(world&&so.value==='note')so.value='new';if(!world&&so.value==='new'&&!silent)so.value='note';
   $('world').setAttribute('aria-pressed',world);$('worldt').textContent=world?'Bruxelles':'Monde';$('world').setAttribute('aria-label',world?'Revenir à Bruxelles':'Mode monde : adresses hors Bruxelles');
   document.querySelector('.logo span').textContent=world?'Graille le monde':'Graille Bruxelles';$('wbanner').hidden=!world;
   drawCats();draw();if($('mapdlg').open){lfit=true;gfit=true;drawMap()}if(!silent)window.scrollTo({top:0,behavior:'smooth'})}
 async function geocodeW(a,ville,pays){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);const q=[a,ville&&!a.toLowerCase().includes(ville.toLowerCase())?ville:''].filter(Boolean).join(', ');const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1'+(pays?'&countrycodes='+pays.toLowerCase():'')+'&q='+encodeURIComponent(q),{signal:c.signal})).json();clearTimeout(t);return j[0]?{lat:+(+j[0].lat).toFixed(6),lng:+(+j[0].lon).toFixed(6)}:null}catch(e){return null}}
-function drawCats(){
+
+const vKey=v=>String(v||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function citiesOf(pays){const m=new Map();wRows.filter(r=>(!pays||r.pays===pays)&&r.ville&&String(r.ville).trim()).forEach(r=>{const k=vKey(r.ville);const o=m.get(k)||{n:String(r.ville).trim(),c:0};o.c++;m.set(k,o)});return [...m.entries()].sort((x,y)=>x[1].n.localeCompare(y[1].n,'fr'))}
+function drawCities(){const s=$('wcity'),p=$('com').value,cur=s.value;if(!p){s.innerHTML='<option value="">Choisis d’abord un pays</option>';s.disabled=true;return}
+  const cs=citiesOf(p);s.disabled=!cs.length;s.innerHTML='<option value="">'+(cs.length?'Toutes les villes':'Aucune ville renseignée')+'</option>'+cs.map(([k,o])=>`<option value="${esc(k)}">${esc(o.n)} (${o.c})</option>`).join('');s.value=cs.some(([k])=>k===cur)?cur:''}
+function fillVilles(){const p=$('f_pays').value;$('f_villes').innerHTML=citiesOf(p).map(([k,o])=>`<option value="${esc(o.n)}"></option>`).join('')}
+function drawCats(){queueMicrotask(()=>{if(world)drawCities()});
   const cnt={};rows.forEach(r=>(r.cats||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
   const mineN=rows.filter(isMine).length;$('minebtn').hidden=!myName();$('minen').textContent=mineN;$('minebtn').setAttribute('aria-pressed',mine);$('discbtn').hidden=!myName();$('discn').textContent=rows.length-mineN;$('discbtn').setAttribute('aria-pressed',disc);const srt=ALL.filter(c=>cnt[c.id]).map((c,i)=>[c,i]).sort((x,y)=>cnt[y[0].id]-cnt[x[0].id]||x[1]-y[1]).map(x=>x[0]);
   const top=srt.filter(c=>cnt[c.id]>=2).slice(0,7);if(cat&&!top.some(c=>c.id===cat)&&CM[cat])top.push(CM[cat]);const rest=srt.filter(c=>!top.includes(c));
   $('cats').innerHTML=[{id:'',n:'Tout'}].concat(top).map(c=>`<button class="cat" type="button" data-c="${c.id}" aria-pressed="${cat===c.id}">${esc(c.n)}</button>`).join('')+(rest.length?`<button class="cat more" type="button" id="catmore">+ Plus</button>`:'');
   $('mlist').innerHTML=srt.map(c=>`<button type="button" data-c="${c.id}" aria-pressed="${cat===c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}<b>${cnt[c.id]}</b></button>`).join('');
   const sel=$('com'),cur=sel.value;let cps;
-  if(world){cps=[...new Set(rows.map(r=>r.pays).filter(Boolean))].sort((x,y)=>cName(x).localeCompare(cName(y),'fr'));sel.setAttribute('aria-label','Pays');sel.innerHTML='<option value="">Tous les pays</option>'+cps.map(c=>`<option value="${esc(c)}">${esc(cName(c))}</option>`).join('')}
-  else{cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();sel.setAttribute('aria-label','Commune');sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('')}
+  if(world){cps=[...new Set(rows.map(r=>r.pays).filter(Boolean))].sort((x,y)=>cName(x).localeCompare(cName(y),'fr'));sel.setAttribute('aria-label','Pays');$('comlbl').textContent='Pays';sel.innerHTML='<option value="">Tous les pays</option>'+cps.map(c=>`<option value="${esc(c)}">${esc(cName(c))} (${rows.filter(r=>r.pays===c).length})</option>`).join('')}
+  else{cps=[...new Set(rows.flatMap(r=>allAdr(r).map(x=>x.cp)).filter(Boolean))].sort();sel.setAttribute('aria-label','Commune');$('comlbl').textContent='Commune';sel.innerHTML='<option value="">Toutes les communes</option>'+cps.map(cp=>`<option value="${esc(cp)}">${esc(comName(cp))} (${esc(cp)})</option>`).join('')}
   if(cps.includes(cur))sel.value=cur;
 }
 
 function draw(){
-  const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value;
-  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||(world?r.pays===cp:allAdr(r).some(x=>x.cp===cp)))&&(world||!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(isAnon(a)&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp)),world?wPlace(r):''].join(' ').toLowerCase().includes(q)));
+  const q=$('q').value.trim().toLowerCase(),am=$('amb').value,cp=$('com').value,s=$('sort').value,wc=world&&cp?$('wcity').value:'';
+  let l=rows.filter(r=>(!cat||(r.cats||[]).includes(cat))&&(!mine||isMine(r))&&(!disc||!isMine(r))&&(!cp||(world?r.pays===cp:allAdr(r).some(x=>x.cp===cp)))&&(!world||!wc||vKey(r.ville)===wc)&&(world||!am||r.amb===am||r.amb==='deux')&&(!pay||(pay==='carte'?r.cash==='non':r.cash==='oui'))&&(!lfs||(lfs==='oui')===(livOf(r).length>0))&&(!openf||openNow(r)===true)&&(!q||[r.nom,r.menu,r.commentaire,...avisOf(r).map(a=>(isAnon(a)&&!isAdmin()?'':a.nom)+' '+(a.txt||'')),...allAdr(r).map(x=>x.adresse+' '+comName(x.cp)),world?wPlace(r):''].join(' ').toLowerCase().includes(q)));
   shown=l;if((lmap||gmap)&&$('mapdlg').open)drawMap();
   l.sort((a,b)=>(s==='near'?(distOf(a)??1e9)-(distOf(b)??1e9):s==='prix'?priceNum(a.prix)-priceNum(b.prix):s==='nom'?String(a.nom).localeCompare(b.nom,'fr'):s==='new'?(b.ts||0)-(a.ts||0):(avgOf(b)??-1)-(avgOf(a)??-1))||(cat?(b.main===cat)-(a.main===cat):0));
   $('fcount').textContent=([cp,am,pay].filter(Boolean).length+(lfs?1:0)+(openf?1:0))||'';$('info').textContent=rows.length?`${l.length} adresse${l.length>1?'s':''}${cat?' · '+CM[cat].n:''}${cp?' · '+(world?cName(cp):comName(cp)):''}`:'';
@@ -180,7 +186,7 @@ async function acSearch(){const q=$('f_nom').value.trim();if(q.length<3){$('acms
   $('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('')+'<div class="acsrc">Données © OpenStreetMap</div>';$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true')}
   catch(e){if(my===acSeq){acClose();$('acmsg').textContent='La recherche ne répond pas : remplis à la main.';$('acmsg').hidden=false}}
   finally{btn.disabled=false;btn.textContent='Chercher'}}
-function acPick(x){acClose();if(world){if(x.pays&&!$('f_pays').value&&[...$('f_pays').options].some(o=>o.value===x.pays))$('f_pays').value=x.pays;if(x.town&&!$('f_ville').value.trim())$('f_ville').value=x.town}$('f_nom').value=x.name.slice(0,60);
+function acPick(x){acClose();if(world){if(x.pays&&!$('f_pays').value&&[...$('f_pays').options].some(o=>o.value===x.pays))$('f_pays').value=x.pays;if(x.town&&!$('f_ville').value.trim())$('f_ville').value=x.town;fillVilles()}$('f_nom').value=x.name.slice(0,60);
   const adr=[x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(x.street&&!$('f_adr').value.trim())$('f_adr').value=adr.slice(0,120);if(/^\d{4}$/.test(x.cp)&&!$('f_cp').value.trim())$('f_cp').value=x.cp;
   picked={adr:$('f_adr').value.trim(),geo:isFinite(x.lat)&&isFinite(x.lng)?{lat:+x.lat.toFixed(6),lng:+x.lng.toFixed(6)}:null};
   const got=[x.street?'adresse':null],t=x.tags;
@@ -195,7 +201,7 @@ function openForm(r){
   $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';$('f_tel').value=r?.tel?telFmt(r.tel):'';$('acl').hidden=true;$('acmsg').hidden=true;$('acgo').hidden=true;picked=null;
   $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&isAnon(a)?'Anonyme':a.nom,a.note,lk(a));if(isAnon(a)&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
-  $('f_pays').innerHTML='<option value="">Choisis…</option>'+W_CODES.map(c=>[c,cName(c)]).sort((x,y)=>x[1].localeCompare(y[1],'fr')).map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join('');$('f_pays').value=r?.pays||'';$('f_ville').value=r?.ville||'';if(world){$('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse (monde)';if(r&&r.tel)$('f_tel').value=r.tel;$('f_tel').placeholder='+33 6 12 34 56 78'}else $('f_tel').placeholder='0489 12 34 56';
+  $('f_pays').innerHTML='<option value="">Choisis…</option>'+W_CODES.map(c=>[c,cName(c)]).sort((x,y)=>x[1].localeCompare(y[1],'fr')).map(([c,n])=>`<option value="${c}">${esc(n)}</option>`).join('');$('f_pays').value=r?.pays||'';$('f_ville').value=r?.ville||'';fillVilles();if(world){$('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse (monde)';if(r&&r.tel)$('f_tel').value=r.tel;$('f_tel').placeholder='+33 6 12 34 56 78'}else $('f_tel').placeholder='0489 12 34 56';
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats','f_pays'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
 }
 
@@ -233,7 +239,7 @@ async function save(e){
 }
 
 
-async function saveW(){const nom=$('f_nom').value.trim(),adr=$('f_adr').value.trim(),pays=$('f_pays').value,ville=$('f_ville').value.trim();
+async function saveW(){const nom=$('f_nom').value.trim(),adr=$('f_adr').value.trim(),pays=$('f_pays').value;let ville=$('f_ville').value.trim();{const e=citiesOf(pays).find(([k])=>k===vKey(ville));if(e)ville=e[1].n}
   const miss=[[!nom,'f_nom','le nom'],[!adr,'f_adr','l’adresse'],[!pays,'f_pays','le pays'],[!fsel.size,'fcats','le type de graille']];miss.forEach(m=>$(m[1]).classList.toggle('bad',m[0]));
   const ms=miss.filter(m=>m[0]);if(ms.length){$('err').textContent='Il manque : '+ms.map(m=>m[2]).join(', ')+'.';return}
   const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
@@ -375,7 +381,7 @@ $('phdlg').addEventListener('click',e=>{if(e.target.id==='phdlg')$('phdlg').clos
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){e.stopPropagation();openPh(b.dataset.ph,b.dataset.pn)}},true);
 
 /* ===== Mise à jour automatique : si version.txt change, l'appli se recharge (dès qu'aucune fenêtre n'est ouverte) ===== */
-const BUILD='202612212218';let needReload=false;
+const BUILD='202612212225';let needReload=false;
 async function checkVersion(){try{const t=(await (await fetch('version.txt?x='+Date.now(),{cache:'no-store'})).text()).trim();if(t&&/^\d{8,14}$/.test(t)&&t!==BUILD)needReload=true}catch(e){}tryReload()}
 function tryReload(){if(needReload&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('fopen'))location.reload()}
 setTimeout(checkVersion,4000);setInterval(checkVersion,180000);setInterval(tryReload,5000);addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
@@ -512,6 +518,8 @@ $('go').addEventListener('click',e=>{if(e.target.id==='go')$('go').close()});
 }
 $('cats').addEventListener('click',e=>{if(e.target.closest('#catmore')){$('catdlg').showModal();return}const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;drawCats();draw()});
 ['q','com','amb'].forEach(i=>$(i).addEventListener('input',draw));
+$('com').addEventListener('input',()=>{if(world){$('wcity').value='';drawCities();draw()}});$('wcity').addEventListener('input',draw);
+$('f_pays').addEventListener('change',fillVilles);
 let lastSort='note';$('sort').addEventListener('input',()=>{const s=$('sort').value;if(s!=='near'){lastSort=s;draw();return}
   if(here){draw();return}if(!navigator.geolocation){toast('Ton téléphone ne donne pas ta position');$('sort').value=lastSort;return}
   toast('On cherche où t’es…');navigator.geolocation.getCurrentPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};toast('Trié du plus proche au plus loin');draw()},()=>{toast('Position refusée. Autorise la localisation pour HFARAA.');$('sort').value=lastSort;draw()},{enableHighAccuracy:false,timeout:10000,maximumAge:300000})});
@@ -544,7 +552,7 @@ $('addadr').addEventListener('click',()=>xrow('').querySelector('.xa').focus());
 function openF(o){$('sels').classList.toggle('open',o);$('fback').hidden=!o;document.body.classList.toggle('fopen',o);$('ftog').setAttribute('aria-expanded',o)}
 $('ftog').addEventListener('click',()=>openF(!$('sels').classList.contains('open')));
 ['fclose','fback','fapply'].forEach(i=>$(i).addEventListener('click',()=>openF(false)));
-$('fclear').addEventListener('click',()=>{$('com').value='';$('amb').value='';$('sort').value=world?'new':'note';pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');draw()});
+$('fclear').addEventListener('click',()=>{$('com').value='';$('wcity').value='';$('amb').value='';$('sort').value=world?'new':'note';pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');draw()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sels').classList.contains('open'))openF(false)});
 $('cancel').addEventListener('click',()=>$('dlg').close());
 $('f').addEventListener('submit',save);

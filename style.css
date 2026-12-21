@@ -625,3 +625,6 @@ body.world .bxonly,body.world #discbtn,body.world #minebtn,body.world #livf{disp
 .wbanner span{flex:1;min-width:180px}
 .wbanner button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--grad);color:var(--on);font:inherit;font-weight:700;cursor:pointer}
 .hbtn.tel{display:inline-flex;text-decoration:none}
+
+body:not(.world) .wcity{display:none!important}
+#wcity:disabled{opacity:.55}
