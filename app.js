@@ -65,6 +65,9 @@ const cpOf=t=>{const m=String(t||'').match(/\b([1-9]\d{3})\b/);return m?m[1]:''}
 function xrow(v,c){const d=document.createElement('div');d.className='xr';d.innerHTML='<input class="xa" maxlength="120" placeholder="Autre adresse : rue, numéro" aria-label="Autre adresse"><input class="xc" inputmode="numeric" maxlength="4" placeholder="CP *" aria-label="Code postal de cette adresse"><button type="button" aria-label="Retirer cette adresse">×</button>';const a=d.querySelector('.xa'),k=d.querySelector('.xc');a.value=v||'';k.value=c||cpOf(v);a.oninput=()=>{const m=cpOf(a.value);if(m&&!k.dataset.t)k.value=m};k.oninput=()=>{k.dataset.t=k.value?'1':''};if(c)k.dataset.t='1';d.querySelector('button').onclick=()=>d.remove();$('extra').append(d);return d}
 const avisOf=r=>Array.isArray(r.avis)?r.avis.filter(a=>a&&(a.nom||a.note!=null)):((r.par||noteNum(r.note)!=null)?[{nom:r.par||'',note:noteNum(r.note)}]:[]);
 const MIN_NOTES=3;
+const telClean=s=>{let t=String(s||'').replace(/[^\d+]/g,'');if(t.startsWith('0032'))t='0'+t.slice(4);else if(t.startsWith('+32'))t='0'+t.slice(3);return /^0\d{8,9}$/.test(t)?t:''};
+const telFmt=t=>t.length===10?t.replace(/(\d{4})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4'):t.replace(/(\d{2,3})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4');
+const telHref=t=>'tel:+32'+t.slice(1);
 const avgOf=r=>{const n=avisOf(r).map(a=>noteNum(a.note)).filter(v=>v!=null);return n.length>=MIN_NOTES?Math.round(n.reduce((x,y)=>x+y,0)/n.length*10)/10:null};
 const nCount=r=>avisOf(r).filter(a=>noteNum(a.note)!=null).length;
 const myName=()=>{try{return localStorage.getItem('hfaraa-nom')||''}catch(e){return ''}};
@@ -113,11 +116,39 @@ function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data
 
 let afterLogin=null;
 function needAccount(why,then){if(myName())return false;afterLogin=then||null;$('h_why').textContent=why;$('h_why').hidden=false;$('h_err').textContent='';['det','rate','dlg','acct'].forEach(i=>{if($(i).open)$(i).close()});$('hello').showModal();setTimeout(()=>$('h_nom').focus(),50);return true}
+let picked=null,acT=null,acSeq=0,acItems=[];
+const OSM_D=['Mo','Tu','We','Th','Fr','Sa','Su'];
+function osmHours(s){s=String(s||'').trim();if(!s)return null;if(s==='24/7')return Array(7).fill('00:00-23:59');const out=Array(7).fill(null);
+  for(const part of s.split(';').map(x=>x.trim()).filter(Boolean)){const m=/^((?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:\s*[-,]\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH))*)?\s*(.*)$/.exec(part);if(!m)return null;
+    let days=[];if(m[1]){for(const g of m[1].split(',').map(x=>x.trim())){if(g==='PH')continue;const r=g.split('-').map(x=>OSM_D.indexOf(x.trim()));if(r.some(x=>x<0))return null;if(r.length===1)days.push(r[0]);else for(let i=r[0];;i=(i+1)%7){days.push(i);if(i===r[1])break}}if(!days.length)continue}else days=[0,1,2,3,4,5,6];
+    const t=m[2].trim();let v;if(/^(off|closed)$/i.test(t))v='';else{const sl=t.split(',').map(x=>x.trim());if(!sl.every(x=>/^\d{1,2}:\d{2}-\d{1,2}:\d{2}\+?$/.test(x)))return null;v=sl.map(x=>x.replace('+','').replace(/^(\d):/,'0$1:').replace(/-(\d):/,'-0$1:').replace('24:00','00:00')).join(',')}
+    days.forEach(i=>out[i]=v)}
+  return out.some(x=>x)?out.map(x=>x||''):null}
+function acClose(){$('acl').hidden=true;$('f_nom').setAttribute('aria-expanded','false')}
+async function acSearch(q){const my=++acSeq;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);
+  const u='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=50.8466&lon=4.3517&limit=7&lang=fr&osm_tag=amenity:fast_food&osm_tag=amenity:restaurant&osm_tag=amenity:cafe&osm_tag=shop:bakery';
+  const j=await (await fetch(u,{signal:c.signal})).json();clearTimeout(tm);if(my!==acSeq)return;
+  acItems=(j.features||[]).filter(f=>f.properties&&f.properties.name&&f.properties.countrycode==='BE').map(f=>{const p=f.properties,street=[p.street,p.housenumber].filter(Boolean).join(' ');return{name:p.name,street,cp:p.postcode||'',city:p.city||p.district||'',osm:(p.osm_type||'')+(p.osm_id||''),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}});
+  if(!acItems.length){$('acl').innerHTML='<div class="acnone">Pas trouvé : remplis à la main.</div>';$('acl').hidden=false;return}
+  $('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('');$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true')}
+  catch(e){if(my===acSeq)acClose()}}
+async function acPick(x){acClose();$('f_nom').value=x.name.slice(0,60);
+  const adr=[x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(x.street){$('f_adr').value=adr.slice(0,120)}if(/^\d{4}$/.test(x.cp))$('f_cp').value=x.cp;
+  picked={adr:$('f_adr').value.trim(),geo:isFinite(x.lat)?{lat:+x.lat.toFixed(6),lng:+x.lng.toFixed(6)}:null};
+  const got=[x.street?'adresse':null];
+  try{const tp={N:'node',W:'way',R:'relation'}[x.osm[0]],id=x.osm.slice(1);if(tp&&id){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(`[out:json][timeout:8];${tp}(${id});out tags;`),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal})).json();clearTimeout(tm);
+    const t=(j.elements&&j.elements[0]&&j.elements[0].tags)||{};
+    const h=osmHours(t.opening_hours);if(h){document.querySelectorAll('#fh input').forEach((el,i)=>{if(!el.value.trim())el.value=h[i]||'fermé'});got.push('horaires')}
+    const tel=telClean(t.phone||t['contact:phone']||'');if(tel&&!$('f_tel').value.trim()){$('f_tel').value=telFmt(tel);got.push('numéro')}}}
+  catch(e){}
+  const g=got.filter(Boolean);$('acmsg').textContent=g.length?'Rempli tout seul : '+g.join(', ')+'. Vérifie et complète le reste.':'Trouvé, mais sans détails : complète à la main.';$('acmsg').hidden=false;
+  if(g.includes('horaires')||g.includes('numéro'))$('opt').open=true}
 function openForm(r){
   if(needAccount('Crée ton compte pour ajouter ou modifier une adresse : c’est juste ton blaze, sans mot de passe.',()=>openForm(r)))return;
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
-  $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';
+  $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';$('f_tel').value=r?.tel?telFmt(r.tel):'';$('acl').hidden=true;$('acmsg').hidden=true;picked=null;
   $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&isAnon(a)?'Anonyme':a.nom,a.note,lk(a));if(isAnon(a)&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
@@ -140,12 +171,13 @@ async function save(e){
   const old=rows.find(x=>x.id===editing);
   if(editing&&!isAdmin()){const me=myName(),own=avis.find(a=>same(a.nom,me));const keep=oldAv.filter(a=>!same(a.nom,me)).map(keepAv);avis.length=0;avis.push(...keep);if(own)avis.push(own)}
   const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
+  if($('f_tel').value.trim()&&!telClean($('f_tel').value)){$('err').textContent='Le numéro de téléphone n’est pas bon (ex : 0489 12 34 56).';$('opt').open=true;$('f_tel').focus();return}
   if(hbad){$('err').textContent='Horaires : écris par exemple 12:00-23:00, ou 12:00-14:30, 18:00-22:00, ou laisse vide.';$('opt').open=true;return}
-  const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),avis,cash:$('f_cash').value,place:$('f_place').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
+  const autres=xs.map(x=>({adresse:x.a.value.trim(),cp:x.k.value.trim()}));const d={nom,adresse:adr,cp,autres,prix:$('f_prix').value.trim(),...(telClean($('f_tel').value)?{tel:telClean($('f_tel').value)}:{}),avis,cash:$('f_cash').value,place:$('f_place').value,menu:$('f_menu').value.trim(),commentaire:$('f_com').value.trim(),reco:$('f_reco').value,amb:am,main:fmain,liv:(()=>{const o={},prev=(rows.find(x=>x.id===editing)||{}).liv||{};fliv.forEach(k=>o[k]=typeof prev[k]==='string'?prev[k]:true);return o})(),cats:[...fsel],ts:old?.ts||Date.now()};
   if(hv.some(Boolean))d.horaires=hv;
   const id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   $('save').disabled=true;
-  const og=old&&old.adresse===adr&&old.cp===cp?geoOf(old):null;d.geo=og||await geocode(adr,cp);if(!d.geo)delete d.geo;
+  const og=old&&old.adresse===adr&&old.cp===cp?geoOf(old):null;d.geo=og||(picked&&picked.adr===adr&&picked.geo?picked.geo:null)||await geocode(adr,cp);if(!d.geo)delete d.geo;
   for(const x of d.autres){const p=(Array.isArray(old?.autres)?old.autres:[]).find(o=>o.adresse===x.adresse&&o.cp===x.cp);const g=geoOf(p)||await geocode(x.adresse,x.cp);if(g)x.geo=g}
   try{await db.doc('restos/'+id).set(d);$('dlg').close();toast(editing?'Modifié':'Adresse ajoutée')}
   catch(err){$('err').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
@@ -192,6 +224,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
   const facts=[r.prix?esc(r.prix)+' €':'',r.cash==='oui'?'<span class="cash">Cash only</span>':r.cash==='non'?'Carte OK':'',r.place==='non'?'<span class="cash">Pas sur place</span>':r.place==='oui'?'Sur place OK':'',r.amb==='classe'?'<b>Classe / avec madame</b>':r.amb==='drari'?'<b>Avec les drari</b>':r.amb==='deux'?'<b>Classe, madame et drari</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
   $('dbody').innerHTML=`
     <div class="dnote">${g!=null?`<b>${esc(String(g).replace('.',','))}</b><span>/10 · ${nCount(r)} avis</span>`:nCount(r)?`<span>${nCount(r)} avis sur ${MIN_NOTES} : la note générale arrive à ${MIN_NOTES} avis</span>`:'<span>Pas encore noté</span>'}</div>
+    ${r.tel&&telClean(r.tel)?`<a class="hbtn tel" href="${telHref(telClean(r.tel))}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${esc(telFmt(telClean(r.tel)))}</a>`:''}
     ${hOf(r)?`<button type="button" class="hbtn" data-hgo><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Horaires · <b class="${openNow(r)?'on':'off'}">${openNow(r)?'Ouvert':'Fermé'}</b><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
     <div class="dsec">${ad.map(x=>`<div class="dadr">${esc(x.adresse||comName(x.cp))}</div>`).join('')||'<div class="dadr">Adresse à compléter</div>'}</div>
     <div class="tags">${[...(r.cats||[])].sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>CM[c]?`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}${c===r.main?' · main event':''}</span>`:'').join('')}</div>
@@ -289,6 +322,10 @@ $('a_anon').addEventListener('change',async()=>{const me=myName(),on=$('a_anon')
   catch(e){$('a_anon').checked=!on;toast('Impossible de changer le mode anonyme')}});
 $('me').addEventListener('click',openAcct);
 $('bell').addEventListener('click',openNotifs);
+$('f_nom').addEventListener('input',()=>{clearTimeout(acT);const q=$('f_nom').value.trim();if(editing||q.length<3){acClose();return}acT=setTimeout(()=>acSearch(q),350)});
+$('acl').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b)acPick(acItems[+b.dataset.ac])});
+$('f_nom').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('acl').hidden){e.preventDefault();e.stopPropagation();acClose()}});
+$('f_nom').addEventListener('blur',()=>setTimeout(acClose,250));
 $('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;$('catdlg').close();drawCats();draw()});$('mclose').addEventListener('click',()=>$('catdlg').close());
 $('nclose').onclick=()=>$('notifs').close();
 $('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').close();return}const b=e.target.closest('[data-nr]');if(b){$('notifs').close();openDet(rows.find(r=>r.id===b.dataset.nr))}});

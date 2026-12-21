@@ -49,6 +49,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
   prix: "15-20", cash: "oui"|"non"|"?", place: "oui"|"non"|"?", // place = manger sur place ; « non » s'affiche en rouge comme Cash only reco: "oui"|"bof"|"non",
   menu: "…", commentaire: "…",
   horaires: ["11:00-23:00", "", …],  // 7 textes, lundi → dimanche ; "" = fermé ; plusieurs plages "12:00-14:30,18:00-22:00" ; fermeture après minuit OK ("16:00-03:30")
+  tel: "0489123456",                // facultatif, chiffres seulement (telClean) ; affiché « 0489 12 34 56 » et appelable dans la fiche (telFmt/telHref)
   geo: { lat: 50.85, lng: 4.35 },    // position de l'adresse principale (chaque élément de autres peut aussi avoir geo)
   ts: 1797693345912                  // date d'ajout (tri « Derniers ajoutés »)
 }
@@ -60,8 +61,9 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 - `hOf(r)` lit `horaires` (sinon null = inconnu), `openNow(r)` dit ouvert / fermé / inconnu (gère les plages qui passent minuit). Pastille « Ouvert » / « Fermé » sur la carte, liste des horaires en bas de la fiche (sous les avis), avec en haut un bouton « Horaires · Ouvert/Fermé » (`data-hgo`) qui y fait descendre, filtre `openf` (bouton dans `#openf`). La page se redessine chaque minute.
 - Tri « Plus proche de moi » (`sort=near`) : demande la position du téléphone (`here`), `distOf(r)` = distance à l'adresse la plus proche (principale ou `autres`), affichée sur la carte.
+- Ajout d'une adresse : en tapant le nom (`#f_nom`, 3 lettres min., pas en modification), `acSearch()` interroge **Photon** (photon.komoot.io, gratuit, sans clé, données OpenStreetMap, filtré sur la Belgique et les snacks/restos) et affiche des suggestions (`#acl`). `acPick()` remplit nom, adresse, code postal et position, puis demande à **Overpass** (overpass-api.de) la fiche OSM pour les horaires (`osmHours()` lit le format OSM, ex. `Mo-Fr 11:00-22:00; Su off`) et le téléphone. Ne remplit jamais un champ déjà rempli à la main.
 - `save()` calcule `geo` avec Nominatim (OpenStreetMap) quand l'adresse est nouvelle ou a changé ; si ça échoue, pas de `geo`.
-- Les horaires de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
+- Les horaires et numéros de téléphone de départ viennent de Google Maps (Nub : Uber Eats, pas trouvé sur Google), les positions d'Uber Eats / Takeaway et de Nominatim.
 - Tout le monde peut modifier une fiche, mais seul le compte Aiman (`isAdmin()`) peut changer ou retirer les notes des autres dans « Qui a testé ? ». Pour les autres, ces lignes sont verrouillées (`trow(nm, nt, lock)`), et `save()` remet les notes des autres telles qu'elles étaient. Ce n'est pas une vraie sécurité : n'importe qui peut prendre le blaze Aiman.
 
 - Mode anonyme : réglage du compte (case `#a_anon` dans `#acct`) → `anon: true` dans `users/<slug>`. Toutes les notes et tous les avis de cette personne sont alors anonymes (`isAnon(a)` = `users[].anon` ou ancien `a.anon`). `dispName(a)` affiche « Anonyme » pour tout le monde, « Toi (anonyme) » pour l'auteur, et « Anonyme (Prénom) » pour le compte Aiman. Le vrai prénom reste dans la base (pour reconnaître l'auteur) et n'apparaît pas dans la recherche. Les enregistrements du formulaire gardent `anon` (`keepAv`).

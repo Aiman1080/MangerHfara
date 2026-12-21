@@ -78,7 +78,7 @@
   <form id="f" method="dialog">
     <h3 id="ftitle">Nouvelle adresse</h3>
     <div class="req">
-      <label><span>Nom du resto <em>*</em></span><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya"></label>
+      <label class="acwrap"><span>Nom du resto <em>*</em></span><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="acl" aria-expanded="false"><small class="achint">Tape le nom : on cherche l’adresse, les horaires et le numéro pour toi.</small><div id="acl" class="acl" role="listbox" hidden></div></label><p id="acmsg" class="acmsg" hidden></p>
       <label><span>Adresse <em>*</em></span><input id="f_adr" maxlength="120" placeholder="Rue, numéro, code postal"></label>
       <div class="two">
         <label><span>Code postal <em>*</em></span><input id="f_cp" inputmode="numeric" maxlength="4" placeholder="1080"></label>
@@ -114,6 +114,7 @@
       <div class="optin">
         <div class="two">
           <label>Prix moyen (€)<input id="f_prix" maxlength="12" placeholder="10 ou 15-20"></label>
+          <label>Téléphone<input id="f_tel" type="tel" inputmode="tel" maxlength="20" placeholder="0489 12 34 56"></label>
         </div>
         <div class="two">
           <label>Paiement par carte ?<select id="f_cash"><option value="?">Je sais pas</option><option value="non">Oui, carte acceptée</option><option value="oui">Non, cash seulement</option></select></label>

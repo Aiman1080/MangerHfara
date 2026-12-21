@@ -465,3 +465,14 @@ body.fopen #fab{display:none!important}
 @media (max-width:700px){.logo .lg{width:52px;border:0;border-radius:22%}}
 .note.few{font-size:20px;line-height:1}.note.few small{display:block;font-size:11px;font-weight:600;margin-top:2px}
 @media (max-width:700px){.note.few{font-size:16px}}
+
+/* Suggestions (Photon) dans le formulaire */
+.acwrap{position:relative}
+.achint{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:4px}
+.acl{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:0 12px 30px var(--sh);overflow:hidden;max-height:300px;overflow-y:auto}
+.acl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 14px;min-height:52px;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:15px}
+.acl button:last-child{border-bottom:0}.acl button span{font-size:13px;color:var(--mute);font-weight:400}
+.acl button:hover,.acl button:focus-visible{background:var(--chip)}
+.acnone{padding:12px 14px;color:var(--mute);font-size:14px}
+.acmsg{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--acc2)}
+.hbtn.tel{text-decoration:none;color:inherit;margin-right:6px}
