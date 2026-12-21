@@ -116,7 +116,7 @@ function drawFcats(){$('fcats').innerHTML=ALL.map(c=>`<button type="button" data
 
 let afterLogin=null;
 function needAccount(why,then){if(myName())return false;afterLogin=then||null;$('h_why').textContent=why;$('h_why').hidden=false;$('h_err').textContent='';['det','rate','dlg','acct'].forEach(i=>{if($(i).open)$(i).close()});$('hello').showModal();setTimeout(()=>$('h_nom').focus(),50);return true}
-let picked=null,acT=null,acSeq=0,acItems=[];
+let picked=null,acSeq=0,acItems=[];
 const OSM_D=['Mo','Tu','We','Th','Fr','Sa','Su'];
 function osmHours(s){s=String(s||'').trim();if(!s)return null;if(s==='24/7')return Array(7).fill('00:00-23:59');const out=Array(7).fill(null);
   for(const part of s.split(';').map(x=>x.trim()).filter(Boolean)){const m=/^((?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:\s*[-,]\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH))*)?\s*(.*)$/.exec(part);if(!m)return null;
@@ -125,30 +125,30 @@ function osmHours(s){s=String(s||'').trim();if(!s)return null;if(s==='24/7')retu
     days.forEach(i=>out[i]=v)}
   return out.some(x=>x)?out.map(x=>x||''):null}
 function acClose(){$('acl').hidden=true;$('f_nom').setAttribute('aria-expanded','false')}
-async function acSearch(q){const my=++acSeq;try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),6000);
-  const u='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=50.8466&lon=4.3517&limit=7&lang=fr&osm_tag=amenity:fast_food&osm_tag=amenity:restaurant&osm_tag=amenity:cafe&osm_tag=shop:bakery';
+async function acSearch(){const q=$('f_nom').value.trim();if(q.length<3){$('acmsg').textContent='Tape au moins 3 lettres du nom.';$('acmsg').hidden=false;return}
+  const my=++acSeq,btn=$('acgo');btn.disabled=true;btn.textContent='…';$('acmsg').hidden=true;
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),10000);
+  const u='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=8&countrycodes=be&viewbox=4.24,50.92,4.49,50.76&bounded=1&accept-language=fr&q='+encodeURIComponent(q);
   const j=await (await fetch(u,{signal:c.signal})).json();clearTimeout(tm);if(my!==acSeq)return;
-  acItems=(j.features||[]).filter(f=>f.properties&&f.properties.name&&f.properties.countrycode==='BE').map(f=>{const p=f.properties,street=[p.street,p.housenumber].filter(Boolean).join(' ');return{name:p.name,street,cp:p.postcode||'',city:p.city||p.district||'',osm:(p.osm_type||'')+(p.osm_id||''),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}});
-  if(!acItems.length){$('acl').innerHTML='<div class="acnone">Pas trouvé : remplis à la main.</div>';$('acl').hidden=false;return}
-  $('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('');$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true')}
-  catch(e){if(my===acSeq)acClose()}}
-async function acPick(x){acClose();$('f_nom').value=x.name.slice(0,60);
-  const adr=[x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(x.street){$('f_adr').value=adr.slice(0,120)}if(/^\d{4}$/.test(x.cp))$('f_cp').value=x.cp;
-  picked={adr:$('f_adr').value.trim(),geo:isFinite(x.lat)?{lat:+x.lat.toFixed(6),lng:+x.lng.toFixed(6)}:null};
-  const got=[x.street?'adresse':null];
-  try{const tp={N:'node',W:'way',R:'relation'}[x.osm[0]],id=x.osm.slice(1);if(tp&&id){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
-    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(`[out:json][timeout:8];${tp}(${id});out tags;`),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal})).json();clearTimeout(tm);
-    const t=(j.elements&&j.elements[0]&&j.elements[0].tags)||{};
-    const h=osmHours(t.opening_hours);if(h){document.querySelectorAll('#fh input').forEach((el,i)=>{if(!el.value.trim())el.value=h[i]||'fermé'});got.push('horaires')}
-    const tel=telClean(t.phone||t['contact:phone']||'');if(tel&&!$('f_tel').value.trim()){$('f_tel').value=telFmt(tel);got.push('numéro')}}}
-  catch(e){}
+  const OK=/^(amenity:(fast_food|restaurant|cafe|food_court|ice_cream|bar|pub)|shop:(bakery|pastry|deli|butcher|convenience))$/;
+  acItems=(Array.isArray(j)?j:[]).filter(x=>x.name&&OK.test(x.category+':'+x.type)).map(x=>{const a=x.address||{},street=[a.road||a.pedestrian||a.square,a.house_number].filter(Boolean).join(' ');return{name:x.name,street,cp:a.postcode||'',city:a.city_district||a.municipality||a.town||a.city||a.suburb||'',lat:+x.lat,lng:+x.lon,tags:x.extratags||{}}});
+  if(!acItems.length){$('acl').innerHTML='<div class="acnone">Pas trouvé sur la carte : remplis à la main.</div>';$('acl').hidden=false;return}
+  $('acl').innerHTML=acItems.map((x,i)=>`<button type="button" role="option" data-ac="${i}"><b>${esc(x.name)}</b><span>${esc([x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')||'Adresse inconnue')}</span></button>`).join('')+'<div class="acsrc">Données © OpenStreetMap</div>';$('acl').hidden=false;$('f_nom').setAttribute('aria-expanded','true')}
+  catch(e){if(my===acSeq){acClose();$('acmsg').textContent='La recherche ne répond pas : remplis à la main.';$('acmsg').hidden=false}}
+  finally{btn.disabled=false;btn.textContent='Chercher'}}
+function acPick(x){acClose();$('f_nom').value=x.name.slice(0,60);
+  const adr=[x.street,[x.cp,x.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');if(x.street&&!$('f_adr').value.trim())$('f_adr').value=adr.slice(0,120);if(/^\d{4}$/.test(x.cp)&&!$('f_cp').value.trim())$('f_cp').value=x.cp;
+  picked={adr:$('f_adr').value.trim(),geo:isFinite(x.lat)&&isFinite(x.lng)?{lat:+x.lat.toFixed(6),lng:+x.lng.toFixed(6)}:null};
+  const got=[x.street?'adresse':null],t=x.tags;
+  const h=osmHours(t.opening_hours);if(h){let n=0;document.querySelectorAll('#fh input').forEach((el,i)=>{if(!el.value.trim()){el.value=h[i]||'fermé';n++}});if(n)got.push('horaires')}
+  const tel=telClean(t.phone||t['contact:phone']||'');if(tel&&!$('f_tel').value.trim()){$('f_tel').value=telFmt(tel);got.push('numéro')}
   const g=got.filter(Boolean);$('acmsg').textContent=g.length?'Rempli tout seul : '+g.join(', ')+'. Vérifie et complète le reste.':'Trouvé, mais sans détails : complète à la main.';$('acmsg').hidden=false;
   if(g.includes('horaires')||g.includes('numéro'))$('opt').open=true}
 function openForm(r){
   if(needAccount('Crée ton compte pour ajouter ou modifier une adresse : c’est juste ton blaze, sans mot de passe.',()=>openForm(r)))return;
   editing=r?r.id:null;$('extra').innerHTML='';(Array.isArray(r?.autres)?r.autres:[]).forEach(x=>xrow(x.adresse,x.cp));$('f_cp').dataset.touched=r?.cp?'1':'';fsel=new Set(r?.cats||[]);fmain=r?.main||'';
   $('ftitle').textContent=r?'Modifier '+r.nom:'Nouvelle adresse';
-  $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';$('f_tel').value=r?.tel?telFmt(r.tel):'';$('acl').hidden=true;$('acmsg').hidden=true;picked=null;
+  $('f_nom').value=r?.nom||'';$('f_adr').value=r?.adresse||'';$('f_cp').value=r?.cp||'';$('f_prix').value=r?.prix||'';$('f_tel').value=r?.tel?telFmt(r.tel):'';$('acl').hidden=true;$('acmsg').hidden=true;$('acgo').hidden=true;picked=null;
   $('trs').innerHTML='';const av0=r?avisOf(r):[];const lk=a=>!!r&&!isAdmin()&&!same(a.nom,myName());if(av0.length)av0.forEach(a=>{const t=trow(lk(a)&&isAnon(a)?'Anonyme':a.nom,a.note,lk(a));if(isAnon(a)&&!lk(a))t.title='Note anonyme'});else trow(myName(),'');$('addtr').hidden=!!r&&!isAdmin()&&av0.some(a=>same(a.nom,myName()));$('trlock').hidden=!(r&&!isAdmin()&&av0.some(lk));$('f_cash').value=r?.cash||'?';$('f_place').value=r?.place||'?';$('f_menu').value=r?.menu||'';
   $('f_com').value=r?.commentaire||'';$('f_reco').value=r?.reco||'oui';$('f_amb').value=r?.amb||'';fliv=new Set(livOf(r||{}).map(p=>p.id));drawFliv();const hh=r&&hOf(r)||[];document.querySelectorAll('#fh input').forEach((x,i)=>{x.value=hh[i]?hTxt(hh[i]).replace(/ – /g,'-').replace(/, /g,', '):(r&&hOf(r)?'fermé':'');x.classList.remove('bad')});
   $('del').hidden=!r;$('err').textContent='';['f_nom','f_adr','f_cp','f_amb','fcats'].forEach(i=>$(i).classList.remove('bad'));$('opt').open=!!r;drawFcats();$('dlg').showModal();
@@ -322,10 +322,10 @@ $('a_anon').addEventListener('change',async()=>{const me=myName(),on=$('a_anon')
   catch(e){$('a_anon').checked=!on;toast('Impossible de changer le mode anonyme')}});
 $('me').addEventListener('click',openAcct);
 $('bell').addEventListener('click',openNotifs);
-$('f_nom').addEventListener('input',()=>{clearTimeout(acT);const q=$('f_nom').value.trim();if(editing||q.length<3){acClose();return}acT=setTimeout(()=>acSearch(q),350)});
+$('acgo').addEventListener('click',acSearch);
+$('f_nom').addEventListener('input',()=>{acClose();$('acgo').hidden=!!editing||$('f_nom').value.trim().length<3});
 $('acl').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b)acPick(acItems[+b.dataset.ac])});
-$('f_nom').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('acl').hidden){e.preventDefault();e.stopPropagation();acClose()}});
-$('f_nom').addEventListener('blur',()=>setTimeout(acClose,250));
+$('f_nom').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('acl').hidden){e.preventDefault();e.stopPropagation();acClose()}else if(e.key==='Enter'&&!editing){e.preventDefault();acSearch()}});
 $('mlist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;$('catdlg').close();drawCats();draw()});$('mclose').addEventListener('click',()=>$('catdlg').close());
 $('nclose').onclick=()=>$('notifs').close();
 $('notifs').addEventListener('click',e=>{if(e.target.id==='notifs'){$('notifs').close();return}const b=e.target.closest('[data-nr]');if(b){$('notifs').close();openDet(rows.find(r=>r.id===b.dataset.nr))}});

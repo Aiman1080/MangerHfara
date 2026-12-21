@@ -78,7 +78,7 @@
   <form id="f" method="dialog">
     <h3 id="ftitle">Nouvelle adresse</h3>
     <div class="req">
-      <label class="acwrap"><span>Nom du resto <em>*</em></span><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="acl" aria-expanded="false"><small class="achint">Tape le nom : on cherche l’adresse, les horaires et le numéro pour toi.</small><div id="acl" class="acl" role="listbox" hidden></div></label><p id="acmsg" class="acmsg" hidden></p>
+      <label class="acwrap"><span>Nom du resto <em>*</em></span><span class="acrow"><input id="f_nom" maxlength="60" placeholder="Ex : Snack Derya" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="acl" aria-expanded="false"><button type="button" id="acgo" class="acgo" hidden>Chercher</button></span><small class="achint">Tape le nom puis « Chercher » : on trouve l’adresse, les horaires et le numéro pour toi.</small><div id="acl" class="acl" role="listbox" hidden></div></label><p id="acmsg" class="acmsg" hidden></p>
       <label><span>Adresse <em>*</em></span><input id="f_adr" maxlength="120" placeholder="Rue, numéro, code postal"></label>
       <div class="two">
         <label><span>Code postal <em>*</em></span><input id="f_cp" inputmode="numeric" maxlength="4" placeholder="1080"></label>
