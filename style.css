@@ -1,7 +1,7 @@
 [hidden]{display:none!important}
 /* HFARAA — styles (thème jour/nuit via light-dark()) */
 
-:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0c0c);--card:light-dark(#ffffff,#181818);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--acc:#06c167;--on:#06210f;--head:light-dark(#ffffff,#000);--warn:light-dark(#d92d20,#ff6b5e);--line:light-dark(#e4e4e0,#2a2a2a);--chip:light-dark(#efefeb,#222);--sh:light-dark(#0000001a,#00000080);--acc2:light-dark(#04994f,#06c167)}
+:root{--g1:#06c167;--g2:#00b3a4;--grad:linear-gradient(135deg,var(--g1),var(--g2));color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0c0c);--card:light-dark(#ffffff,#181818);--ink:light-dark(#121212,#f2f2f2);--mute:light-dark(#666,#a3a3a3);--acc:#06c167;--on:#06210f;--head:light-dark(#ffffff,#000);--warn:light-dark(#d92d20,#ff6b5e);--line:light-dark(#e4e4e0,#2a2a2a);--chip:light-dark(#efefeb,#222);--sh:light-dark(#0000001a,#00000080);--acc2:light-dark(#04994f,#06c167)}
 
 /* Anciens navigateurs sans light-dark() (iOS < 17.5, vieux Android) : mêmes couleurs, choisies à la main */
 @supports not (color: light-dark(#000, #fff)) {
@@ -405,8 +405,8 @@ dialog:not([open]){display:none}
 .act button.rated{border-color:var(--line);color:var(--acc2);display:inline-flex;align-items:center;justify-content:center;gap:4px}
 
 /* Thèmes de nuit en couleur : data-mode="dark" + data-tint */
-:root[data-tint=bleu]{color-scheme:dark;--bg:#030509;--card:#0b1120;--ink:#eef2fb;--mute:#93a0bd;--head:#000;--line:#1a2540;--chip:#111a30;--sh:#00000080;--warn:#ff6b5e;--acc:#4c8dff;--on:#031433;--acc2:#7fb0ff;--accd:#2a5fc7}
-:root[data-tint=violet]{color-scheme:dark;--bg:#060409;--card:#130e1d;--ink:#f3eefb;--mute:#a99cc0;--head:#000;--line:#2a1f3d;--chip:#1c142b;--sh:#00000080;--warn:#ff6b8b;--acc:#a46dff;--on:#190634;--acc2:#c6a1ff;--accd:#6f3fc4}
+:root[data-tint=bleu]{--g1:#4c8dff;--g2:#22d3ee;color-scheme:dark;--bg:#030509;--card:#0b1120;--ink:#eef2fb;--mute:#93a0bd;--head:#000;--line:#1a2540;--chip:#111a30;--sh:#00000080;--warn:#ff6b5e;--acc:#4c8dff;--on:#031433;--acc2:#7fb0ff;--accd:#2a5fc7}
+:root[data-tint=cyber]{color-scheme:dark;--bg:#070708;--card:#121216;--ink:#f5f5ee;--mute:#9a9aa6;--head:#000;--line:#2a2a33;--chip:#1a1a21;--sh:#00000099;--warn:#ff003c;--acc:#fcee0a;--on:#0a0a0a;--acc2:#00f0ff;--accd:#b3a800;--g1:#fcee0a;--g2:#00f0ff}
 #thm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
 #thm button{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700;text-align:left}
 #thm button[aria-pressed=true]{border-color:var(--acc)}
@@ -486,7 +486,7 @@ body.fopen #fab{display:none!important}
 @keyframes rephi{0%,40%{background:color-mix(in srgb,var(--acc) 28%,var(--card))}100%{background:var(--card)}}
 
 /* Thème Miami (néon, coucher de soleil) */
-:root[data-tint=miami]{color-scheme:dark;--bg:#12041f;--card:#1f0a33;--ink:#fff0fa;--mute:#c9a3d6;--head:#12041f;--line:#3d1659;--chip:#2a0e44;--sh:#00000099;--warn:#ff5f6d;--acc:#ff2e88;--on:#2a0016;--acc2:#2de2e6;--accd:#b0125c}
+:root[data-tint=miami]{color-scheme:dark;--bg:#12041f;--card:#1f0a33;--ink:#fff0fa;--mute:#c9a3d6;--head:#12041f;--line:#3d1659;--chip:#2a0e44;--sh:#00000099;--warn:#ff5f6d;--acc:#ff2e88;--on:#2a0016;--acc2:#2de2e6;--accd:#b0125c;--g1:#ff8a3d;--g2:#ff2e88}
 :root[data-tint=miami] body{background:linear-gradient(180deg,#2b0a45 0,#12041f 420px) no-repeat,#12041f}
 :root[data-tint=miami] header{background:linear-gradient(180deg,#ff8a3d 0%,#ff2e88 45%,#7b2ff7 100%);border-bottom:0}
 :root[data-tint=miami] header .logo span{color:#fff!important;text-shadow:0 1px 2px #7b2ff7}
@@ -495,3 +495,13 @@ body.fopen #fab{display:none!important}
 :root[data-tint=miami] .r{box-shadow:0 0 0 1px #ff2e8833,0 10px 28px -14px #ff2e8888}
 :root[data-tint=miami] .cat[aria-pressed=true],:root[data-tint=miami] #fab,:root[data-tint=miami] #add{box-shadow:0 0 18px -4px #ff2e88}
 :root[data-tint=miami] .tag.main{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc2)}
+
+/* Dégradés : boutons et pastilles principales suivent le thème (--g1 → --g2) */
+.note:not(.none),.cat[aria-pressed=true],.act .go,#fab,#add,#save,#me,.pb .main,.steps li::before,#fmain button[aria-pressed=true],#gopick button[aria-pressed=true],.ulist button[aria-pressed=true],#ftog b,.acgo{background-image:var(--grad)!important;border-color:transparent!important}
+.logo svg.lg{display:block;height:auto}
+/* Cyberpunk */
+:root[data-tint=cyber] header{border-bottom:3px solid #fcee0a;background:linear-gradient(115deg,#000 60%,#1a1a00 60%,#000 75%)}
+:root[data-tint=cyber] header h1{text-shadow:2px 0 #ff003c,-2px 0 #00f0ff}
+:root[data-tint=cyber] header .logo span{color:#00f0ff!important}
+:root[data-tint=cyber] .r{box-shadow:0 0 0 1px #00f0ff22,0 10px 26px -16px #00f0ff66;border-radius:4px 22px 4px 22px}
+:root[data-tint=cyber] .cat[aria-pressed=true],:root[data-tint=cyber] #fab{box-shadow:0 0 16px -4px #fcee0a}
