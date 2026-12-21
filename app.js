@@ -79,7 +79,8 @@ const slug=n=>String(n).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\
 const userAnon=n=>users.some(u=>same(u.nom,n)&&u.anon===true);
 const isAnon=a=>!!a&&(a.anon===true||userAnon(a.nom));
 const dispName=a=>{const me=myName();if(isAnon(a)){if(typeof isAdmin==='function'&&isAdmin()&&!same(a.nom,me))return 'Anonyme ('+(a.nom||'?')+')';return same(a.nom,me)?'Toi (anonyme)':'Anonyme'}return same(a&&a.nom,me)?'Toi':((a&&a.nom)||'?')};
-const keepAv=a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{}),...(a.anon?{anon:true}:{})});
+const phOf=a=>Array.isArray(a&&a.ph)?a.ph.filter(x=>/^p[a-z0-9]{6,30}$/.test(x)).slice(0,3):[];
+const keepAv=a=>({nom:a.nom,note:noteNum(a.note),...(a.txt?{txt:String(a.txt)}:{}),...(a.anon?{anon:true}:{}),...(phOf(a).length?{ph:phOf(a)}:{})});
 const isMine=r=>{const me=myName();return !!me&&avisOf(r).some(a=>same(a.nom,me))};
 function trow(nm,nt,lock){const d=document.createElement('div');d.className='tr';d.innerHTML='<input class="tn" maxlength="30" placeholder="Prénom" aria-label="Prénom"><input class="tv" inputmode="decimal" maxlength="4" placeholder="Note /10" aria-label="Note sur 10"><button type="button" aria-label="Retirer">×</button>';d.querySelector('.tn').value=nm||'';d.querySelector('.tv').value=nt!=null&&nt!==''?String(nt).replace('.',','):'';d.querySelector('button').onclick=()=>{d.remove();$('addtr').hidden=false};if(lock){d.classList.add('lock');d.querySelectorAll('input').forEach(x=>{x.readOnly=true;x.tabIndex=-1});d.querySelector('button').hidden=true}$('trs').append(d);return d}
 function drawCats(){
@@ -108,7 +109,7 @@ function draw(){
       <div class="top"><div><h2>${esc(r.nom)}</h2><div class="where">${esc([comName(r.cp)||'',r.prix?r.prix+' €':''].filter(Boolean).join(' · ')||'Adresse à compléter')}${allAdr(r).length>1?' · '+allAdr(r).length+' adresses':''}${distOf(r)!=null?' · <b class="dist">'+kmTxt(distOf(r))+'</b>':''}</div></div>
       ${n!=null?`<div class="note">${esc(String(n).replace('.',','))}<small>/10 · ${nc} avis</small></div>`:nc?`<div class="note none few" title="La note générale arrive à ${MIN_NOTES} avis">${nc}/${MIN_NOTES}<small>avis</small></div>`:'<div class="note none">pas<br>noté</div>'}</div>
       <div class="tags">${[...(r.cats||[])].filter(c=>CM[c]).sort((a,b)=>(b===r.main)-(a===r.main)).map(c=>`<span class="tag${c===r.main?' main':''}" style="background:${CM[c].c}">${c===r.main?'★ ':''}${esc(CM[c].n)}</span>`).join('')||'<span class="tag" style="background:#999">À classer</span>'}${r.cash==='oui'?'<span class="flag">Cash only</span>':''}${r.place==='non'?'<span class="flag">Pas sur place</span>':''}${livOf(r).length?'<span class="tliv">Livraison</span>':''}${openNow(r)===true?'<span class="topen">Ouvert</span>':openNow(r)===false?'<span class="tclosed">Fermé</span>':''}</div>
-      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(dispName(one))}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
+      ${one?`<div class="one"><span class="avt">${esc(one.txt)}</span><cite>— ${esc(dispName(one))}${phOf(one).length?` · <button type="button" class="phmini" data-ph="${esc(r.id)}" data-pn="${esc(one.nom)}">photo</button>`:''}${noteNum(one.note)!=null?' · '+esc(String(noteNum(one.note)).replace('.',','))+'/10':''}${thread(r.id,one.nom).length?' · '+thread(r.id,one.nom).length+' réponse'+(thread(r.id,one.nom).length>1?'s':''):''}</cite></div>`:''}
       <button type="button" class="seeall" data-det="${esc(r.id)}">${av.length>1?'Voir les '+av.length+' avis et notes':av.length?'Voir l’avis et la fiche':'Voir la fiche'}<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="act"><button type="button" class="go" data-go="${esc(r.id)}">Y aller</button><button type="button" data-rate="${esc(r.id)}"${myA?' class="rated"':''}>${myA?'<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> Ta note '+(myN!=null?esc(String(myN).replace('.',',')):'?'):'Noter'}</button></div>
     </article>`}).join('');
@@ -190,7 +191,7 @@ async function save(e){
   const trs=[...$('trs').querySelectorAll('.tr')].map(d=>({n:d.querySelector('.tn'),v:d.querySelector('.tv')})).filter(t=>t.n.value.trim()||t.v.value.trim());
   let tbad=false;trs.forEach(t=>{const vv=t.v.value.trim(),b=vv&&parseFloat(vv.replace(",","."))>10||vv&&noteNum(vv)==null||(vv&&!/^\d+([.,]\d)?$/.test(vv));t.v.classList.toggle('bad',!!b);if(b)tbad=true});
   if(tbad){$('err').textContent='Les notes doivent être des chiffres entre 0 et 10.';return}
-  const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:canon(nm),note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{}),...(o&&o.anon?{anon:true}:{})}}).filter(a=>a.nom&&(a.note!=null||a.txt)).filter((a,i,all)=>!all.slice(i+1).some(b=>same(b.nom,a.nom)));
+  const oldAv=editing?avisOf(rows.find(x=>x.id===editing)||{}):[];const avis=trs.map(t=>{const nm=t.n.value.trim(),o=oldAv.find(a=>same(a.nom,nm));return{nom:canon(nm),note:noteNum(t.v.value.trim()),...(o&&o.txt?{txt:o.txt}:{}),...(o&&o.anon?{anon:true}:{}),...(o&&phOf(o).length?{ph:phOf(o)}:{})}}).filter(a=>a.nom&&(a.note!=null||a.txt)).filter((a,i,all)=>!all.slice(i+1).some(b=>same(b.nom,a.nom)));
   const old=rows.find(x=>x.id===editing);
   if(editing&&!isAdmin()){const me=myName(),own=avis.find(a=>same(a.nom,me));const keep=oldAv.filter(a=>!same(a.nom,me)).map(keepAv);avis.length=0;avis.push(...keep);if(own)avis.push(own)}
   const hin=[...document.querySelectorAll('#fh input')];let hbad=false;const hv=hin.map(x=>{const v=x.value.trim().toLowerCase();if(!v||/^ferm/.test(v))return '';const ok=v.split(',').every(p=>slots(p).length===1);x.classList.toggle('bad',!ok);if(!ok)hbad=true;return slots(v).map(([o,c])=>[o,c].map(m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')).join('-')).join(',')});
@@ -260,7 +261,7 @@ function openDet(r){if(!r)return;detId=r.id;const av=avisOf(r),g=avgOf(r),me=myN
     ${r.menu?`<p class="menu"><b>À prendre :</b> ${esc(r.menu)}</p>`:''}
     ${r.commentaire?`<p class="menu">${esc(r.commentaire)}</p>`:''}
     <div class="gol">Les avis</div>
-    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:'<p class="none">A juste mis une note</p>'}${thread(r.id,a.nom).map(x=>`<div class="rep${x.id===hiRep?' hi':''}" id="rep-${esc(x.id)}"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(isAnon(a)?'Anonyme':a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
+    <ul class="dav">${[...av].sort((a,b)=>(!!b.txt)-(!!a.txt)).map(a=>`<li><div class="avh"><b>${esc(dispName(a))}</b>${noteNum(a.note)!=null?`<span class="avn">${esc(String(noteNum(a.note)).replace('.',','))}/10</span>`:''}</div>${a.txt?`<p>${esc(a.txt)}</p>`:phOf(a).length?'':'<p class="none">A juste mis une note</p>'}${phOf(a).length?`<button type="button" class="phbtn" data-ph="${esc(r.id)}" data-pn="${esc(a.nom)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Voir ${phOf(a).length>1?'les '+phOf(a).length+' photos':'la photo'}</button>`:''}${thread(r.id,a.nom).map(x=>`<div class="rep${x.id===hiRep?' hi':''}" id="rep-${esc(x.id)}"><b>${esc(same(x.par,me)?'Toi':x.par)}</b> ${esc(x.txt)}<span class="rts">${esc(ago(x.ts))}</span>${same(x.par,me)?`<button type="button" class="rdel" data-rdel="${esc(x.id)}" aria-label="Supprimer ma réponse">×</button>`:''}</div>`).join('')}${a.nom?`<button type="button" class="rbtn" data-rto="${esc(a.nom)}">Répondre</button><div class="rform" data-rf="${esc(a.nom)}" hidden><textarea maxlength="300" rows="2" placeholder="Ta réponse à ${esc(isAnon(a)?'Anonyme':a.nom)}…"></textarea><button type="button" class="rsend" data-rsend="${esc(a.nom)}">Envoyer</button></div>`:''}</li>`).join('')||'<li><p class="none">Personne n’a encore donné son avis.</p></li>'}</ul>
     ${hOf(r)?`<div class="hrs"><div class="gol">Horaires ${openNow(r)?'<span class="topen">Ouvert maintenant</span>':'<span class="tclosed">Fermé maintenant</span>'}</div>${hOf(r).map((s,i)=>`<div class="hr${i===(new Date().getDay()+6)%7?' today':''}"><span>${JOURS[i]}</span><span>${esc(hTxt(s))}</span></div>`).join('')}</div>`:''}`;
   {const m=av.find(a=>same(a.nom,me));$('drate').textContent=m?'Changer ma note':'Noter';}
   $('det').scrollTop=0;if(!$('det').open)$('det').showModal()}
@@ -291,7 +292,7 @@ $('r_qk').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('r_rng').valu
 $('r_rng').oninput=()=>$('r_val').textContent=rv($('r_rng').value);
 function openRate(r){if(needAccount('Crée ton compte pour noter et donner ton avis : c’est juste ton blaze, sans mot de passe.',()=>openRate(r)))return;rateId=r.id;const me=myName(),mine=avisOf(r).find(a=>me&&same(a.nom,me));
   $('rtitle').textContent='Noter '+r.nom;const g=avgOf(r);$('rinfo').textContent=g!=null?`Note générale : ${rv(g)}/10 (${nCount(r)} avis). Ta note s’ajoute à la moyenne.`:nCount(r)?`Déjà ${nCount(r)} avis. La note générale s’affiche à partir de ${MIN_NOTES} avis.`:'Personne n’a encore noté. Sois le premier.';
-  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anonh').hidden=!userAnon(me);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';$('rate').showModal()}
+  $('r_nom').value=me;$('r_nomw').hidden=!!me;$('r_as').hidden=!me;$('r_as').textContent=me?'Tu notes en tant que '+me+'.':'';const v=mine&&noteNum(mine.note)!=null?noteNum(mine.note):8;$('r_txt').value=mine&&mine.txt?mine.txt:'';$('r_anonh').hidden=!userAnon(me);$('r_rng').value=v;$('r_val').textContent=rv(v);$('rerr').textContent='';rPh=[];drawRPh();if(mine)phLoadRate(mine);$('rate').showModal()}
 $('rcancel').onclick=()=>$('rate').close();
 $('rate').addEventListener('click',e=>{if(e.target.id==='rate')$('rate').close()});
 $('r_txt').addEventListener('focus',()=>setTimeout(()=>$('rsave').scrollIntoView({block:'nearest'}),350));
@@ -302,10 +303,33 @@ $('rsave').onclick=async()=>{
   const av=avisOf(r).map(keepAv);const tx=$('r_txt').value.trim().slice(0,300);const i=av.findIndex(a=>same(a.nom,nm));const val=parseFloat($('r_rng').value);
   if(i>=0){av[i].note=val;if(tx)av[i].txt=tx;else delete av[i].txt;delete av[i].anon}else av.push({nom:nm,note:val,...(tx?{txt:tx}:{})});
   if(!myName())login(nm);$('rsave').disabled=true;
-  try{const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
+  try{const j=av.findIndex(a=>same(a.nom,nm)),oldIds=i>=0?phOf(avisOf(r).find(a=>same(a.nom,nm))||{}):[];if(rPh.some(p=>p.neu))$('rsave').textContent='Envoi des photos…';const ph=await phSave(r,nm,oldIds);if(ph.length)av[j].ph=ph;else delete av[j].ph;
+    const ref=db.doc('restos/'+r.id);if(ref.update)await ref.update({avis:av});else{const{id,...rest}=r;await ref.set({...rest,avis:av})}$('rate').close();toast(i>=0?'Ta note est modifiée':'Merci, note ajoutée')}
   catch(e){$('rerr').textContent='Impossible d’enregistrer (tu as peut-être seulement le droit de lire).'}
-  finally{$('rsave').disabled=false}
+  finally{$('rsave').disabled=false;$('rsave').textContent='Enregistrer ma note'}
 };
+
+/* ===== Photos des avis : collection photos/<pid> = {r, par, d (JPEG base64), ts} ; l'avis garde ph:[pid] ===== */
+const phCache={};let rPh=[];
+async function photoGet(pid){if(phCache[pid])return phCache[pid];if(!db)return null;const ref=db.doc('photos/'+pid);let o=null;try{o=ref.get?await ref.get():null}catch(e){}if(o&&typeof o.d==='string'&&o.d.startsWith('data:image/jpeg;base64,'))phCache[pid]=o;return phCache[pid]||null}
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let w=im.naturalWidth,h=im.naturalHeight,m=1280,q=.72,out;
+  for(let k=0;k<4;k++){const s=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<380000)break;m=Math.round(m*.8);q=Math.max(.5,q-.08)}
+  out.startsWith('data:image/jpeg;base64,')&&out.length<580000?ok(out):ko(new Error('trop lourd'))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('image'))};im.src=u})}
+function drawRPh(){$('r_phl').innerHTML=rPh.map((p,i)=>`<span class="phth">${p.d?`<img src="${p.d}" alt="">`:'<i>…</i>'}<button type="button" data-rphx="${i}" aria-label="Retirer la photo">×</button></span>`).join('');$('r_phadd').hidden=rPh.length>=3}
+$('r_ph').addEventListener('change',async e=>{const fs=[...e.target.files].slice(0,3-rPh.length);e.target.value='';for(const f of fs){if(!/^image\//.test(f.type))continue;try{rPh.push({d:await shrink(f),neu:true});drawRPh()}catch(err){toast('Photo impossible à ajouter')}}});
+$('r_phl').addEventListener('click',e=>{const b=e.target.closest('[data-rphx]');if(b){rPh.splice(+b.dataset.rphx,1);drawRPh()}});
+async function phLoadRate(a){rPh=phOf(a).map(id=>({id}));drawRPh();for(const p of rPh){const o=await photoGet(p.id);if(o){p.d=o.d;drawRPh()}}}
+async function phSave(r,nm,oldIds){const keep=rPh.filter(p=>p.id).map(p=>p.id),out=[...keep];
+  for(const p of rPh.filter(p=>p.neu)){const pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await db.doc('photos/'+pid).set({r:r.id,par:nm,d:p.d,ts:Date.now()});phCache[pid]={d:p.d,par:nm};out.push(pid)}
+  for(const id of oldIds.filter(x=>!keep.includes(x)))db.doc('photos/'+id).delete().catch(()=>{});
+  return out.slice(0,3)}
+let phList=[],phI=0;
+async function openPh(rid,nom){const r=rows.find(x=>x.id===rid);if(!r)return;const a=avisOf(r).find(x=>same(x.nom,nom));if(!a)return;phList=phOf(a);phI=0;$('phwho').textContent='Photo de '+dispName(a)+' · '+r.nom;$('phdlg').showModal();showPh()}
+async function showPh(){const n=phList.length;$('phimg').removeAttribute('src');$('phload').hidden=false;$('phprev').hidden=$('phnext').hidden=n<2;$('phcount').textContent=n>1?(phI+1)+' / '+n:'';const o=await photoGet(phList[phI]);$('phload').hidden=true;if(o)$('phimg').src=o.d;else $('phload').hidden=false,$('phload').textContent='Photo introuvable'}
+$('phx').onclick=()=>$('phdlg').close();
+$('phprev').onclick=()=>{phI=(phI-1+phList.length)%phList.length;showPh()};$('phnext').onclick=()=>{phI=(phI+1)%phList.length;showPh()};
+$('phdlg').addEventListener('click',e=>{if(e.target.id==='phdlg')$('phdlg').close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){e.stopPropagation();openPh(b.dataset.ph,b.dataset.pn)}},true);
 const LINK=window.claude?'https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3':location.origin+location.pathname;
 function osTab(o){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===o));$('ios').hidden=o!=='ios';$('and').hidden=o!=='and'}
 function openInstall(){const ua=navigator.userAgent,and=/android/i.test(ua);osTab(and?'and':'ios');
@@ -365,7 +389,7 @@ function mapPts(r){return [{k:0,adresse:r.adresse,cp:r.cp,geo:geoOf(r)},...(Arra
 function mapPop(r,p){const g=avgOf(r),o=openNow(r),av=avisOf(r),nn=av.filter(a=>noteNum(a.note)!=null).length,d=here?km(here,p.geo):null;
   const cats=[r.main,...(r.cats||[]).filter(c=>c!==r.main)].filter(c=>c&&CM[c]).slice(0,4).map(c=>`<em style="background:${/^#[0-9a-f]{6}$/i.test(CM[c].c)?CM[c].c:'#666'}">${c===r.main?'★ ':''}${esc(CM[c].n)}</em>`).join('');
   const flags=[r.cash==='oui'?'<em class="fl red">Cash only</em>':'',r.place==='non'?'<em class="fl red">Pas sur place</em>':'',livOf(r).length?'<em class="fl">Livraison</em>':''].join('');
-  const txt=[...av].sort((x,y)=>(!!y.txt)-(!!x.txt)).slice(0,2).map(a=>`<q>${a.txt?esc(String(a.txt).slice(0,110))+(String(a.txt).length>110?'…':''):'A juste mis une note'}<cite>— ${esc(dispName(a))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}</cite></q>`).join('');
+  const txt=[...av].sort((x,y)=>(!!y.txt)-(!!x.txt)).slice(0,2).map(a=>`<q>${a.txt?esc(String(a.txt).slice(0,110))+(String(a.txt).length>110?'…':''):'A juste mis une note'}<cite>— ${esc(dispName(a))}${noteNum(a.note)!=null?' · '+esc(String(noteNum(a.note)).replace('.',','))+'/10':''}${phOf(a).length?` · <button type="button" class="phmini" data-ph="${esc(r.id)}" data-pn="${esc(a.nom)}">photo</button>`:''}</cite></q>`).join('');
   return `<div class="mpop"><div class="mtop"><b>${esc(r.nom)}</b><span class="mnote${g==null?' nn':''}">${g!=null?esc(String(g).replace('.',','))+'<small>/10</small>':nn+'/'+MIN_NOTES+'<small> avis</small>'}</span></div>
   <span class="msub">${esc(comName(p.cp))}${r.prix?' · '+esc(r.prix)+' €':''}${d!=null?' · '+esc(kmTxt(d)):''}${o===true?' · <i class="on">Ouvert</i>':o===false?' · <i class="off">Fermé</i>':''}</span>
   ${cats||flags?`<div class="mtags">${cats}${flags}</div>`:''}${txt?`<div class="mav">${txt}</div>`:''}
@@ -444,7 +468,7 @@ let lastSort='note';$('sort').addEventListener('input',()=>{const s=$('sort').va
 $('fhcopy').addEventListener('click',()=>{const a=[...document.querySelectorAll('#fh input')];a.forEach(x=>x.value=a[0].value)});
 $('openf').addEventListener('click',()=>{openf=!openf;$('openf').querySelector('button').setAttribute('aria-pressed',openf);draw()});
 setInterval(()=>{if(!document.hidden)draw()},60000);
-$('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));drawCats();draw()}if(e.target.id==='add2')openForm()});
+$('list').addEventListener('click',e=>{if(!e.target.closest('[data-go],[data-rate],[data-e],[data-ph],a,#reset,#add2')){const dt=e.target.closest('[data-det]');if(dt){openDet(rows.find(r=>r.id===dt.dataset.det));return}}const g=e.target.closest('[data-go]');if(g)openGo(rows.find(r=>r.id===g.dataset.go));const av_=e.target.closest('[data-avis]');if(av_)openAvis(rows.find(r=>r.id===av_.dataset.avis));const rt=e.target.closest('[data-rate]');if(rt)openRate(rows.find(r=>r.id===rt.dataset.rate));const b=e.target.closest('[data-e]');if(b)openForm(rows.find(r=>r.id===b.dataset.e));if(e.target.id==='reset'){cat='';$('q').value='';$('com').value='';$('amb').value='';lfs='';drawLivf();openf=false;$('openf').querySelector('button').setAttribute('aria-pressed','false');pay='';document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed','false'));drawCats();draw()}if(e.target.id==='add2')openForm()});
 $('f_adr').addEventListener('input',()=>{const m=$('f_adr').value.match(/\b([1-9]\d{3})\b/);if(m&&!$('f_cp').dataset.touched)$('f_cp').value=m[1]});
 $('f_cp').addEventListener('input',()=>{$('f_cp').dataset.touched=$('f_cp').value?'1':''});
 $('fmain').addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b)return;fmain=fmain===b.dataset.fm?'':b.dataset.fm;drawFcats()});
@@ -500,7 +524,7 @@ function firebaseDb(url){
   const call=async(path,method,body)=>{const [name,id]=path.split('/');const r=await fetch(root+'/'+name+'/'+encodeURIComponent(id)+'.json',{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);if(cols[name])await cols[name].load()};
   return{
     collection:name=>({onSnapshot:(f,err)=>{const c=col(name);c.subs.push(f);c.load().catch(e=>err&&err(e));c.start();return()=>{}}}),
-    doc:path=>({set:d=>call(path,'PUT',d),update:d=>call(path,'PATCH',d),delete:()=>call(path,'DELETE')})
+    doc:path=>({set:d=>call(path,'PUT',d),update:d=>call(path,'PATCH',d),delete:()=>call(path,'DELETE'),get:async()=>{const [n,id]=path.split('/');const r=await fetch(root+'/'+n+'/'+encodeURIComponent(id)+'.json');if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}})
   };
 }
 function localDb(){
@@ -513,7 +537,8 @@ function localDb(){
     doc:path=>{const [n,id]=path.split('/');return{
       set:async d=>{const o=read(n);o[id]=d;write(n,o)},
       update:async d=>{const o=read(n);if(!o[id])throw new Error('absent');o[id]={...o[id],...d};write(n,o)},
-      delete:async()=>{const o=read(n);delete o[id];write(n,o)}
+      delete:async()=>{const o=read(n);delete o[id];write(n,o)},
+      get:async()=>read(n)[id]||null
     }}
   };
 }

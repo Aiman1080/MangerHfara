@@ -30,7 +30,7 @@ Tout est dans une IIFE, avec un état global léger : `rows` (les restos), `cat`
 - Filtres sur téléphone : `#sels` devient une fenêtre qui monte du bas (`openF(true/false)`, fond `#fback`, boutons `#fclear` « Tout effacer » et `#fapply` « Voir les N adresses »). Sur ordinateur, `#sels` reste une barre (`display:contents`).
 - Filtre paiement : `pay` ('' | 'carte'), un seul bouton « Carte acceptée » dans `#payf`. `cash: "non"` = carte acceptée, `cash: "oui"` = cash seulement.
 - Filtre livraison : `lfs` ('' | 'oui' | 'non'), boutons Oui / Non dans `#livf`. « Oui » = au moins une appli de livraison renseignée.
-- Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`).
+- Les adaptateurs `firebaseDb` et `localDb` acceptent n'importe quelle collection (`restos`, `users`, `photos`…) et ont `doc().get()`.
 - Choix de la base au démarrage : d'abord `window.claude.use('db')` (dans l'artifact Claude), sinon `firebaseDb(url)` si `config.js` donne `firebaseUrl`, sinon `localDb()`.
 - `firebaseDb(url)` passe par l'API REST de Firebase Realtime Database, sans SDK : `GET`, `PUT` (set), `PATCH` (update) et `DELETE` sur `/restos/<id>.json`. Le direct passe par `EventSource` sur `/restos.json`, avec un rechargement toutes les 20 s si le flux tombe. Les trois bases exposent la même petite interface : `collection().onSnapshot`, `doc().set/update/delete`.
 - Firebase supprime les tableaux vides (`autres: []` disparaît), d'où les `Array.isArray(...)` dans le code.
@@ -71,6 +71,13 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 - Mode anonyme : réglage du compte (case `#a_anon` dans `#acct`) → `anon: true` dans `users/<slug>`. Toutes les notes et tous les avis de cette personne sont alors anonymes (`isAnon(a)` = `users[].anon` ou ancien `a.anon`). `dispName(a)` affiche « Anonyme » pour tout le monde, « Toi (anonyme) » pour l'auteur, et « Anonyme (Prénom) » pour le compte Aiman. Le vrai prénom reste dans la base (pour reconnaître l'auteur) et n'apparaît pas dans la recherche. Les enregistrements du formulaire gardent `anon` (`keepAv`).
 
+## Photos des avis
+
+- Dans « Noter » (`#rate`), bouton « Ajouter une photo » (`#r_ph`, 3 max). `shrink()` réduit chaque photo sur le téléphone (JPEG, 1280 px max, < 380 Ko visé). À l'enregistrement, `phSave()` écrit chaque photo dans `photos/<pid>` (`{r, par, d: "data:image/jpeg;base64,…", ts}`) et l'avis garde `ph: [pid, …]` (`phOf(a)`, conservé par `keepAv` et le formulaire). Les photos retirées sont supprimées.
+- Les photos ne sont pas dans `restos` (le flux reste léger) : elles sont chargées à la demande (`photoGet`, `doc().get()` dans les adaptateurs, cache `phCache`).
+- « Voir la photo » (`.phbtn` dans la fiche, lien `.phmini` sur la carte du resto et dans la popup de la carte, attribut `data-ph`/`data-pn`) ouvre la visionneuse plein écran `#phdlg` (`openPh`, flèches si plusieurs).
+- Règle Firebase `photos/*` : écriture libre, `d` doit commencer par `data:image/jpeg;base64,` et faire moins de 600 000 caractères.
+
 ## Réponses et notifications
 
 - Collection `reps/<id>` : `{ r: idResto, to: auteurDeLAvis, par: auteurDeLaReponse, txt (≤300), ts }`. `thread(r, to)` donne le fil d'un avis. Un auteur peut supprimer sa réponse (`data-rdel`).
@@ -89,7 +96,7 @@ Ancien format encore lu : `par` (texte) et `note` (nombre) à la place de `avis`
 
 ## Firebase (version GitHub Pages)
 
-- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*`, `cats/*`, `reps/*` et `quota/*` (compteur Google, +1 seulement, max 25) seulement, avec une validation minimale. Il n'y a pas d'authentification.
+- Les règles sont dans `database.rules.json` : lecture et écriture libres sur `restos/*`, `users/*`, `cats/*`, `reps/*`, `quota/*` (compteur Google, +1 seulement, max 25) et `photos/*` (JPEG base64 < 600 000 caractères) seulement, avec une validation minimale. Il n'y a pas d'authentification.
 - Ne jamais mettre de données (prénoms, avis) dans le dépôt : elles vont dans Firebase.
 
 ## Base de données dans Claude

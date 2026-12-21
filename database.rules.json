@@ -36,6 +36,13 @@
         ".write": "newData.exists()",
         ".validate": "$day.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && newData.isNumber() && newData.val() <= 25 && ((!data.exists() && newData.val() == 1) || (data.exists() && newData.val() == data.val() + 1))"
       }
+    },
+    "photos": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.hasChildren(['r','par','d','ts']) && newData.child('d').isString() && newData.child('d').val().beginsWith('data:image/jpeg;base64,') && newData.child('d').val().length < 600000 && newData.child('par').isString() && newData.child('par').val().length <= 30)"
+      }
     }
   }
 }

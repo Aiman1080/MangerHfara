@@ -227,6 +227,7 @@
   <input id="r_rng" type="range" min="0" max="10" step="0.5" value="8" aria-label="Ta note sur 10">
   <div class="qk" id="r_qk"></div>
   <label class="acc">Ton avis <span>(facultatif)</span><textarea id="r_txt" maxlength="300" rows="3" placeholder="Ex : Sauce de fou, mais faut attendre 20 min"></textarea></label>
+  <div class="rph"><div id="r_phl"></div><label id="r_phadd" class="phadd"><input type="file" id="r_ph" accept="image/*" multiple hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Ajouter une photo <span>(3 max, facultatif)</span></label></div>
   <p class="anonh" id="r_anonh" hidden>Tu es en mode anonyme : ta note et ton avis s’affichent « Anonyme ». Change ça dans ton compte.</p>
   <p id="rerr" style="color:var(--warn);font-weight:500"></p>
   <div class="pb"><button type="button" id="rcancel">Annuler</button><button type="button" class="main" id="rsave">Enregistrer ma note</button></div>
@@ -234,6 +235,7 @@
 <div id="toast" role="status"></div>
 
 <dialog id="mapdlg" aria-labelledby="maptitle"><div class="maphead"><h2 id="maptitle">La carte <small id="mapn"></small></h2><button type="button" id="mapme" class="mapme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Où je suis</button><button type="button" id="mapx" class="mapx" aria-label="Fermer la carte">×</button></div><div id="map"><p class="mapload">Chargement de la carte…</p></div><div id="gmap" hidden></div><p class="mapnote">Seulement les adresses qui passent tes filtres. Appuie sur un point pour voir le resto.</p></dialog>
+<dialog id="phdlg" aria-label="Photo"><div class="phtop"><span id="phwho"></span><span id="phcount"></span><button type="button" id="phx" aria-label="Fermer">×</button></div><div class="phbox"><p id="phload">Chargement…</p><img id="phimg" alt="Photo de l’avis"><button type="button" id="phprev" class="phnav" aria-label="Photo précédente">‹</button><button type="button" id="phnext" class="phnav nx" aria-label="Photo suivante">›</button></div></dialog>
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script type="module" src="hot-reload.js"></script>
