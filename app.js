@@ -335,6 +335,12 @@ $('phx').onclick=()=>$('phdlg').close();
 $('phprev').onclick=()=>{phI=(phI-1+phList.length)%phList.length;showPh()};$('phnext').onclick=()=>{phI=(phI+1)%phList.length;showPh()};
 $('phdlg').addEventListener('click',e=>{if(e.target.id==='phdlg')$('phdlg').close()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b){e.stopPropagation();openPh(b.dataset.ph,b.dataset.pn)}},true);
+
+/* ===== Mise à jour automatique : si version.txt change, l'appli se recharge (dès qu'aucune fenêtre n'est ouverte) ===== */
+const BUILD='202612211711';let needReload=false;
+async function checkVersion(){try{const t=(await (await fetch('version.txt?x='+Date.now(),{cache:'no-store'})).text()).trim();if(t&&/^\d{8,14}$/.test(t)&&t!==BUILD)needReload=true}catch(e){}tryReload()}
+function tryReload(){if(needReload&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('fopen'))location.reload()}
+setTimeout(checkVersion,4000);setInterval(checkVersion,180000);setInterval(tryReload,5000);addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 const LINK=window.claude?'https://claude.ai/artifact/BdzUor2ECqfceW2s1M4zJ3':location.origin+location.pathname;
 function osTab(o){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.os===o));$('ios').hidden=o!=='ios';$('and').hidden=o!=='and'}
 function openInstall(){const ua=navigator.userAgent,and=/android/i.test(ua);osTab(and?'and':'ios');

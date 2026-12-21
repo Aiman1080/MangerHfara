@@ -116,6 +116,11 @@ Hors de Claude, elles ne font rien et la page marche quand même :
 - L'événement `claude:export` fournit l'export en tableau.
 - `LINK` dans `app.js` est le lien de partage de l'artifact, copié par le bouton « Copier le lien » du guide d'installation.
 
+## Mise à jour automatique
+
+- `version.txt` contient un numéro (AAAAMMJJhhmm), recopié dans `const BUILD` (app.js) et dans `app.js?v=` / `style.css?v=` (index.html). L'appli relit `version.txt` toutes les 3 minutes et au retour au premier plan ; si le numéro a changé, elle se recharge dès qu'aucune fenêtre n'est ouverte.
+- **Avant chaque commit qui touche app.js, style.css ou index.html : lancer `./bump.sh`.**
+
 ## Tester
 
 Ouvrir `index.html` avec un serveur local (`python3 -m http.server`), à 390 × 844 en mode jour puis nuit. Vérifier que la page n'a pas de défilement horizontal, puis tester le formulaire (champs obligatoires), Noter, Y aller (plusieurs adresses) et les filtres.
